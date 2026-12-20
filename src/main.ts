@@ -4,6 +4,7 @@ import { Input } from "./input";
 import { weightArt } from "./weightArt";
 import { Game } from "./game";
 import { BridgeArt } from "./bridgeArt";
+import { MillArt } from "./millArt";
 import { valleySurfaces } from "./valleyMaterials";
 import { buildValley } from "./valleyArt";
 import { cargoArt } from "./cargoArt";
@@ -33,6 +34,8 @@ async function start() {
     renderer.toneMappingExposure = 1.02;
   }
   const surfaces = valley ? valleySurfaces() : undefined;
+  const millArt =
+    g.mill && surfaces ? new MillArt(g.mill, scene, surfaces) : undefined;
   const bridgeArt =
     g.bridge && surfaces ? new BridgeArt(g.bridge, scene, surfaces) : undefined;
   const draw =
@@ -222,6 +225,7 @@ async function start() {
     reticle.style.left = 50 + point.x * 50 + "%";
     draw?.((g.tick + alpha) * dt);
     bridgeArt?.update(input.reduced ? 1 : elapsed);
+    millArt?.update(elapsed);
     if (import.meta.env.DEV && !hud.hidden) {
       const p = g.hands.held ?? g.hands.focus;
       hud.textContent = [
