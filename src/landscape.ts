@@ -1,6 +1,8 @@
 import * as T from "three";
 import type { Block, XYZ } from "./types";
 import { height, ground } from "./terrain";
+import { mountainRidges, pineCrown, meadowTuft } from "./valleyLandforms";
+import { valleySurfaces } from "./valleyMaterials";
 
 function sampler(seed: number) {
   return () =>
@@ -52,112 +54,102 @@ for (let i = 0; i < 500; i++) {
 }
 
 function sky(scene: T.Scene) {
-  scene.background = new T.Color(0xffedce);
-  scene.fog = new T.FogExp2(0xd9e6de, 0.009);
-  const sun = new T.DirectionalLight(0xffe5b7, 2.38);
-  sun.position.set(-64, 98, -45);
+  scene.background = new T.Color(0xa4b3ae);
+  scene.fog = new T.FogExp2(0xaabbb8, 0.0105);
+  const sun = new T.DirectionalLight(0xffd7a0, 2.55);
+  const sunDirection = new T.Vector3(-0.82, 0.48, 0.24).normalize();
+  sun.position.copy(sunDirection).multiplyScalar(145);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    left: -84,
-    right: 84,
-    top: 74,
-    bottom: -74,
+    left: -85,
+    right: 85,
+    top: 72,
+    bottom: -72,
     near: 10,
-    far: 225,
+    far: 250,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias = 0.035;
-  sun.shadow.bias = -0.00028;
-  scene.add(sun, new T.HemisphereLight(0xe2f3ff, 0xc0a784, 1.68));
-  const sphere = new T.SphereGeometry(330, 48, 42);
-  const p = sphere.attributes.position;
-  const colors: number[] = [];
-  const skyBlue = new T.Color(0x659fd0);
-  for (let i = 0; i < p.count; i++) {
-    const altitude = p.getY(i) / 330;
-    const glow = Math.max(
-      0,
-      1 -
-        Math.hypot(
-          p.getX(i) / 330 + 0.49,
-          altitude - 0.36,
-          p.getZ(i) / 330 + 0.8,
-        ),
-    );
-    const c = new T.Color(0xffefd1).lerp(
-      skyBlue,
-      Math.min(1, Math.max(0, altitude * 1.45)) ** 0.72,
-    );
-    c.lerp(new T.Color(0xfff6d9), glow ** 5);
-    colors.push(c.r, c.g, c.b);
-  }
-  sphere.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  scene.add(
-    new T.Mesh(
-      sphere,
-      new T.MeshBasicMaterial({
-        side: T.BackSide,
-        fog: false,
-        vertexColors: true,
-      }),
-    ),
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.bias = -0.00019;
+  scene.add(sun, new T.HemisphereLight(0xd3e2ec, 0xa7a392, 1.39));
+
+  const skyDome = new T.Mesh(
+    new T.SphereGeometry(345, 48, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { sunDirection: { value: sunDirection } },
+      vertexShader: `
+      varying vec3 vSky;
+      void main() {
+        vSky = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }
+    `,
+      fragmentShader: `
+      varying vec3 vSky;
+      uniform vec3 sunDirection;
+      float cell(vec2 p) { return fract(sin(dot(p,vec2(87.31,41.87))) * 14538.39); }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f*f*(3.-2.*f);
+        return mix(mix(cell(i), cell(i+vec2(1.,0.)),f.x),
+                   mix(cell(i+vec2(0.,1.)),cell(i+1.),f.x),f.y);
+      }
+      void main() {
+        vec3 ray = normalize(vSky);
+        float towardSun = max(0., dot(ray,sunDirection));
+        float zenith = smoothstep(-0.04,0.75,ray.y);
+        vec3 colour = mix(vec3(.52,.59,.55), vec3(.12,.25,.39), zenith);
+        colour += vec3(.48,.3,.12)*pow(towardSun,7.);
+        vec2 p = ray.xz * 7. / max(.10,ray.y+.11);
+        float cloud = noise(p) * .57 + noise(p*2.35)*.28 + noise(p*4.9)*.15;
+        float bank = smoothstep(.49,.79,cloud) * smoothstep(.025,.27,ray.y);
+        colour = mix(colour, vec3(.52,.55,.53)+vec3(.36,.24,.14)*pow(towardSun,7.),bank*.67);
+        colour += vec3(1.2,.78,.4)*smoothstep(.9991,.9997,towardSun);
+        gl_FragColor = vec4(colour,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    }),
   );
+  skyDome.renderOrder = -10;
+  scene.add(skyDome);
 }
 
-// A single reusable grain tile. Path colour and wet banks are baked separately
-// per ground vertex so the path follows the same slope as the collider.
-function soil(scene: T.Scene, random: () => number) {
+// The trail mask is baked into the render mesh. The collider uses the original samples.
+function soil(scene: T.Scene, material: T.MeshStandardMaterial) {
   const geo = ground.clone();
   const pos = geo.attributes.position;
-  const n = geo.attributes.normal;
-  const colors: number[] = [],
-    uv: number[] = [];
+  const colors: number[] = [];
+  const uv: number[] = [];
+  const trackBlend: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
-      y = pos.getY(i),
       z = pos.getZ(i);
     const variation =
-      Math.sin(z * 0.8) * Math.cos(x * 0.36) * 0.19 +
-      Math.sin(0.33 * x + 0.23 * z) * 0.24 +
-      random() * 0.16;
-    const tint = new T.Color(0x54855b).lerp(
-      new T.Color(0xa8b956),
-      0.46 + variation,
+      Math.sin(z * 0.37) * Math.cos(x * 0.47) * 0.19 +
+      Math.sin(0.22 * x + 0.31 * z) * 0.24;
+    const tint = new T.Color(0xf2f4d6).lerp(
+      new T.Color(0xbfca9d),
+      0.4 + variation,
     );
-    tint.lerp(new T.Color(0xb2ad69), T.MathUtils.smoothstep(y, 2, 8) * 0.32);
-    tint.lerp(
-      new T.Color(0x938265),
-      T.MathUtils.smoothstep(1 - n.getY(i), 0.08, 0.32) * 0.6,
-    );
-    if (Math.abs(z) <= 5)
-      tint.lerp(new T.Color(0x938471), Math.abs(z) <= 4 ? 1 : 0.36);
-    const track = path(x, z);
-    if (track < 2.4)
-      tint.lerp(
-        new T.Color(0xdfb67c),
-        1 - T.MathUtils.smoothstep(track + random() * 0.36, 0.95, 2.38),
-      );
-    tint.multiplyScalar(0.93 + random() * 0.12);
+    const road =
+      1 - T.MathUtils.smoothstep(0.65, 2.22, path(x, z) + variation * 0.9);
+    const bank = 1 - T.MathUtils.smoothstep(3.9, 5.15, Math.abs(z));
+    trackBlend.push(Math.max(road, bank * 0.96));
+    tint.lerp(new T.Color(0xc8b694), road * 0.7);
+    tint.lerp(new T.Color(0x728277), bank * 0.48);
     colors.push(tint.r, tint.g, tint.b);
-    uv.push(x * 0.19, z * 0.19);
+    uv.push(x * 0.52, z * 0.52);
   }
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  const data = new Uint8Array(128 * 128 * 4);
-  for (let i = 0; i < data.length; i += 4) {
-    const grain = 224 + Math.round(31 * random());
-    data.set([grain, grain, grain, 255], i);
-  }
-  const map = new T.DataTexture(data, 128, 128);
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.magFilter = T.LinearFilter;
-  map.minFilter = T.LinearMipMapLinearFilter;
-  map.generateMipmaps = map.needsUpdate = true;
-  const terrain = new T.Mesh(
-    geo,
-    new T.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.96 }),
-  );
+  geo.setAttribute("trackBlend", new T.Float32BufferAttribute(trackBlend, 1));
+  const terrain = new T.Mesh(geo, material);
   terrain.receiveShadow = true;
   scene.add(terrain);
 }
@@ -208,47 +200,59 @@ function brush(
   }
   return { put, bake };
 }
-export function landscape(scene: T.Scene) {
+export function landscape(
+  scene: T.Scene,
+  surfaces: ReturnType<typeof valleySurfaces>,
+) {
   const random = sampler(487);
   const pick = (palette: number[]) =>
     palette[Math.floor(random() * palette.length)];
   sky(scene);
-  soil(scene, random);
-  const rocks = brush(scene, new T.DodecahedronGeometry(1));
-  const cliffs = brush(scene, new T.IcosahedronGeometry(1), false);
-  const stems = brush(scene, new T.CylinderGeometry(0.6, 1, 1, 7));
-  const needles = brush(scene, new T.ConeGeometry(1, 1, 8));
-  const farPines = brush(scene, new T.ConeGeometry(1, 1, 6), false);
-  const timber = brush(scene, new T.BoxGeometry());
-  const sprigs = brush(scene, new T.ConeGeometry(0.5, 1, 4), false);
-  const pebbles = brush(scene, new T.IcosahedronGeometry(1), false);
+  soil(scene, surfaces.ground);
+  mountainRidges(scene);
+  const rocks = brush(
+    scene,
+    new T.DodecahedronGeometry(1, 1),
+    true,
+    surfaces.stone,
+  );
+  const stems = brush(
+    scene,
+    new T.CylinderGeometry(0.22, 1, 1, 8),
+    true,
+    surfaces.wood,
+  );
+  const needleMaterial = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    side: T.DoubleSide,
+  });
+  const needles = [0, 1, 2].map((seed) =>
+    brush(scene, pineCrown(seed), true, needleMaterial),
+  );
+  const farPines = brush(scene, pineCrown(3), false, needleMaterial);
+  const timber = brush(scene, new T.BoxGeometry(), true, surfaces.wood);
+  const sprigs = brush(
+    scene,
+    meadowTuft(),
+    false,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 1,
+      side: T.DoubleSide,
+    }),
+  );
 
-  // Two ridges outside play, with a saddle behind the tower.
-  for (let i = 0; i < 122; i++) {
-    const a = i * 2.4;
-    const far = i % 2;
-    const x = Math.sin(a) * (far ? 154 : 127),
-      z = Math.cos(a) * (far ? 136 : 112);
-    const h =
-      (20 + random() * 21 + far * 18) *
-      (0.62 + 0.55 * Math.abs(Math.sin(a * 3)));
-    cliffs.put(
-      [x, -6, z],
-      [18 + random() * 23, h, 16 + random() * 12],
-      pick([0x526c72, 0x64797d, 0x56746e, 0x6f807a]),
-      a,
-      random() * 0.46 - 0.23,
-    );
-  }
-  for (let i = 0; i < 540; i++) {
+  const pebbles = brush(scene, new T.IcosahedronGeometry(1), false);
+  for (let i = 0; i < 260; i++) {
     const horizontal = random() < 0.5;
     const sign = random() < 0.5 ? -1 : 1;
     const x = horizontal ? random() * 148 - 74 : sign * (72 + random() * 12);
     const z = horizontal ? sign * (51 + random() * 10) : random() * 107 - 54;
     farPines.put(
-      [x, 6 + random() * 2, z],
-      [1.4 + random(), 9 + random() * 12, 1.7],
-      pick([0x274f44, 0x41674c, 0x235549]),
+      [x, 5 + random() * 2, z],
+      [6 + random() * 4, 8 + random() * 8, 6 + random() * 4],
+      pick([0x425d4a, 0x61735c, 0x406756]),
     );
   }
   for (const {
@@ -267,20 +271,14 @@ export function landscape(scene: T.Scene) {
       continue;
     }
     stems.put([x, y - h * 0.22, z], [w * 0.67, h * 0.78, w * 0.67], 0x674936);
-    const palette =
-      random() < 0.77
-        ? [0x235945, 0x347054, 0x538453]
-        : [0x53672f, 0x849138, 0xb2ad43];
-    for (let j = 0; j < 3; j++) {
-      const r = h * (0.26 - 0.046 * j);
-      needles.put(
-        [x, y + h * (0.06 + j * 0.12), z],
-        [r, h * (0.56 - j * 0.068), r * 0.92],
-        palette[j],
-        random() * 6,
-        0.035 * j,
-      );
-    }
+    const width = h * (0.86 + random() * 0.32);
+    needles[Math.trunc(random() * needles.length)].put(
+      [x, y - h * 0.5, z],
+      [width, h, width * 0.93],
+      pick([0x68826c, 0x78947b, 0x7b9074, 0x8a976d]),
+      random() * 6.28,
+      (random() - 0.5) * 0.07,
+    );
   }
   // Patches of gold grass and tiny drifts of flowers, interspersed with trail gravel.
   for (let i = 0; i < 3400; i++) {
@@ -296,28 +294,36 @@ export function landscape(scene: T.Scene) {
       pebbles.put(
         [x, y + 0.008, z],
         [r, 0.025, r * 0.7],
-        pick([0xa58962, 0xf4dca2, 0xdcb98e]),
+        pick([0x7d7663, 0xaa9f83, 0xb0a48d]),
         random() * 5,
       );
       continue;
     }
     const h = 0.1 + random() * 0.25;
-    const color = pick([0x758d40, 0x597c39, 0x90ad50, 0xc2bd56]);
-    for (let j = -1; j <= 1; j++) {
-      sprigs.put(
-        [x + j * 0.069, y + h * 0.42, z],
-        [h * 0.38, h, h * 0.26],
-        color,
-        random() * 2,
-        -j * 0.36,
-      );
-    }
+    const color = pick([0x606847, 0x646e45, 0x82915b, 0x9b9267]);
+    sprigs.put([x, y, z], [h * 1.8, h, h * 1.8], color, random() * 6.28);
     if (random() < 0.16)
       pebbles.put(
         [x, y + h * 0.97, z],
         [0.075, 0.063, 0.074],
         pick([0xffcb42, 0xfff0cc, 0xfff1cf, 0xc1a5c5]),
       );
+  }
+  // Tufts along the worn trail and south bank frame the camera at ground level.
+  for (let i = 0; i < 1600; i++) {
+    const z = 4.18 + random() * 42;
+    const x = (random() - 0.5) * (z < 7 ? 31 : 17);
+    const road = path(x, z);
+    if (road < 1.4 || (road > 4.7 && z > 6.5)) continue;
+    const density = Math.sin(z * 0.66 + x * 0.69) * Math.cos(x * 1.28);
+    if (density < -0.22) continue;
+    const h = 0.17 + random() * (z < 6.5 ? 0.48 : 0.31);
+    sprigs.put(
+      [x, height(x, z), z],
+      [h * 1.3, h, h * 1.3],
+      pick([0x798c57, 0x97a068, 0x8a8c5f, 0xb0ad78]),
+      random() * 6.28,
+    );
   }
   // The shore and shallow stone causeway share the real ford footprint.
   const waterGeometry = new T.PlaneGeometry(140, 7.86, 140, 8).rotateX(
@@ -328,8 +334,8 @@ export function landscape(scene: T.Scene) {
   for (let i = 0; i < wp.count; i++) {
     const x = wp.getX(i),
       z = wp.getZ(i);
-    const tint = new T.Color(0x197e88).lerp(
-      new T.Color(0x89d6bb),
+    const tint = new T.Color(0x254247).lerp(
+      new T.Color(0x738f82),
       Math.max(
         1 - T.MathUtils.smoothstep(Math.abs(x - 42), 2, 5),
         Math.abs(z) * 0.17,
@@ -347,12 +353,35 @@ export function landscape(scene: T.Scene) {
     waterGeometry,
     new T.MeshStandardMaterial({
       transparent: true,
-      opacity: 0.81,
+      opacity: 0.82,
       vertexColors: true,
-      roughness: 0.38,
+      roughness: 0.23,
       depthWrite: false,
     }),
   );
+  const waterTime = { value: 0 };
+  water.material.onBeforeCompile = (shader) => {
+    shader.uniforms.waterTime = waterTime;
+    shader.vertexShader =
+      "varying vec2 vBank;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvBank = position.xz;",
+      );
+    shader.fragmentShader =
+      "uniform float waterTime; varying vec2 vBank;\n" +
+      shader.fragmentShader.replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+      vec2 p = vBank + vec2(-waterTime * .4, 0.);
+      float ripple = sin(p.x * 9.1 + p.y * 3.6 + sin(p.y*2.)*.9) * 0.035 + cos(p.x*5.2 - p.y*8.1) * 0.038;
+      vec3 waveNormal = vec3(ripple, 1., cos(p.y * 8. + p.x * 3.) * 0.052);
+      normal = normalize(mat3(viewMatrix) * waveNormal);
+      float fresnel = pow(1. - max(0.,dot(normal,normalize(vViewPosition))), 3.);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.21,.29,.27), fresnel*.62);
+      `,
+      );
+  };
   water.position.y = -0.15;
   water.receiveShadow = true;
   scene.add(water);
@@ -366,8 +395,8 @@ export function landscape(scene: T.Scene) {
   for (let i = 0; i < 38; i++) {
     const x = random() * 20 - 10,
       z = random() * 7.4 - 3.7;
-    const size: XYZ = [random() * 1.18 + 0.16, 0.012, 0.025 + random() * 0.033];
-    const color = pick([0xc0ede8, 0x6ac8c6, 0x89dbd1]);
+    const size: XYZ = [random() * 1.05 + 0.16, 0.004, 0.011 + random() * 0.019];
+    const color = pick([0x809998, 0x617e80, 0x668282]);
     const yaw = random() * 0.09 - 0.045;
     for (let j = -4; j < 4; j++)
       glints.put([x + 20 * j, -0.139, z], size, color, yaw);
@@ -390,7 +419,7 @@ export function landscape(scene: T.Scene) {
       timber.put(
         [0, 0.111, z],
         [3.98, 0.18, 0.377],
-        pick([0xac7548, 0xaa8059, 0xbe8d54]),
+        pick([0x998a74, 0xafa189, 0x958c79]),
       );
     }
     for (const x of [-1.7, 1.7]) {
@@ -428,9 +457,8 @@ export function landscape(scene: T.Scene) {
   const debris = flotsam.bake();
   for (const group of [
     rocks,
-    cliffs,
     stems,
-    needles,
+    ...needles,
     farPines,
     timber,
     sprigs,
@@ -438,6 +466,7 @@ export function landscape(scene: T.Scene) {
   ])
     group.bake();
   return (time: number) => {
+    waterTime.value = time;
     ripples.position.x = (time * 0.92) % 20;
     ripples.position.z = Math.sin(time * 0.5) * 0.07;
     debris.position.set(

@@ -2,12 +2,14 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { architecture } from "./structures";
 import { landscape } from "./landscape";
+import { valleySurfaces } from "./valleyMaterials";
 import { fixtures } from "./terrain";
 import { controls, type Valley } from "./valley";
 import type { XYZ } from "./types";
 
 export function buildValley(scene: T.Scene, v: Valley) {
-  const river = landscape(scene);
+  const surfaces = valleySurfaces();
+  const river = landscape(scene, surfaces);
   architecture(scene);
   // Decorative bucket shares the well collider. Loading never gates gameplay.
   new GLTFLoader()
@@ -28,7 +30,8 @@ export function buildValley(scene: T.Scene, v: Valley) {
     .catch(() => console.warn("Well bucket unavailable"));
 
   const cube = new T.BoxGeometry(),
-    stone = new T.DodecahedronGeometry(1);
+    stone = new T.DodecahedronGeometry(1),
+    cliffStone = new T.DodecahedronGeometry(1, 1);
   const timber = 0x694032,
     copper = 0xba6839,
     gold = 0xf8bd59,
@@ -81,15 +84,15 @@ export function buildValley(scene: T.Scene, v: Valley) {
     if (id.startsWith("rock")) {
       const high = size[1] * 0.76;
       const rock = fixed(
-        0x677467,
+        0x939c8a,
         [size[0] * 0.94, high, size[2] * 0.94],
         [x, y, z],
-        stone,
+        cliffStone,
       );
       rock.rotation.y = x * z;
       fixed(
-        0x647646,
-        [size[0] * 0.9, high * 0.33, size[2] * 0.86],
+        0x627552,
+        [size[0] * 0.91, high * 0.32, size[2] * 0.87],
         [x, y + high * 0.67, z],
         stone,
       );
@@ -147,7 +150,7 @@ export function buildValley(scene: T.Scene, v: Valley) {
   for (const [geo, pieces] of batches) {
     const batch = new T.InstancedMesh(
       geo,
-      new T.MeshStandardMaterial(),
+      geo === cliffStone ? surfaces.stone : new T.MeshStandardMaterial(),
       pieces.length,
     );
     pieces.forEach((m, i) => {

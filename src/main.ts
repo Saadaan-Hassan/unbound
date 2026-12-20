@@ -20,6 +20,10 @@ async function start() {
   const input = new Input(canvas),
     g = new Game(!(import.meta.env.DEV && location.search === "?court"));
   const valley = g.valley;
+  if (valley) {
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+  }
   const draw = valley ? buildValley(scene, valley) : undefined;
   if (valley) {
     input.pitch = 0.19;
