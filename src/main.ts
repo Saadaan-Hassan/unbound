@@ -57,11 +57,13 @@ async function start() {
     prev: vec(o.body.translation()),
     rot: new T.Quaternion().copy(o.body.rotation()),
   }));
+  let redrawPausedFrame = false;
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    redrawPausedFrame = true;
   };
   window.addEventListener("resize", resize);
   resize();
@@ -82,6 +84,7 @@ async function start() {
             journal: valley.journal,
             lights: valley.lights,
             lab: valley.lab,
+            stones: valley.rocks.map(({ body }) => body.translation()),
             clutch: valley.clutch,
           },
           tick: g.tick,
@@ -109,6 +112,11 @@ async function start() {
     last = now;
     if (input.paused || document.hidden) {
       acc = 0;
+      // Resizing the drawing buffer clears it. Present the frozen scene again.
+      if (redrawPausedFrame && !document.hidden) {
+        renderer.render(scene, camera);
+        redrawPausedFrame = false;
+      }
       return;
     }
     if (import.meta.env.DEV && input.take("reset")) location.reload();
@@ -218,6 +226,7 @@ async function start() {
     }
     input.prompt(g.hands.prompt);
     renderer.render(scene, camera);
+    redrawPausedFrame = false;
   });
 }
 start().catch((err) => {

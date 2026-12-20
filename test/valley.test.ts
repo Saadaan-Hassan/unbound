@@ -183,3 +183,10 @@ test("ripe low branch fruit releases under E", () => {
   run(50, "interact");
   assert.ok(!g.hands.held);
 });
+
+test("looking squarely at the workshop door selects it over the lamp switch", () => {
+  const { v, run } = valley(32.1, 24);
+  run(50, "interact", 0, 0.19);
+  assert.equal(v.doors[1].slide, 1);
+  assert.equal(v.lights, false);
+});

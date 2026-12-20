@@ -97,27 +97,55 @@ export class Valley {
     this.prompt = "";
     if (Math.abs(eye.x) < 2.3 && eye.z > 2.5 && eye.z < 6 && look.z < -0.3)
       this.prompt = "Broken span · Follow the bank east to the ford";
-    const visible = (point: V) => {
-      const d = point.clone().sub(eye);
-      return (
-        d.length() < 2.9 &&
-        d.clone().normalize().dot(look) > 0.42 &&
-        !world.castRay(
-          new R.Ray(eye, d),
-          0.97,
+    let key: Control | undefined;
+    let door: (typeof this.doors)[number] | undefined;
+    if (available) {
+      let bestAlignment = 0.42;
+      for (const control of Object.keys(controls) as Control[]) {
+        if (control === "journal" && this.journal) continue;
+        const offset = new V(...controls[control]).sub(eye);
+        const range = offset.length();
+        const alignment = look.dot(offset) / range;
+        if (range >= 2.9 || !(alignment > bestAlignment)) continue;
+        if (
+          world.castRay(
+            new R.Ray(eye, offset),
+            0.97,
+            true,
+            undefined,
+            undefined,
+            player,
+          )
+        )
+          continue;
+        key = control;
+        bestAlignment = alignment;
+      }
+      for (const candidate of this.doors) {
+        const offset = candidate.base.clone().sub(eye);
+        const range = offset.length();
+        const alignment = look.dot(offset) / range;
+        if (
+          range >= 2.8 ||
+          Math.abs(offset.x) >= 1.48 ||
+          offset.z * look.z <= 0 ||
+          !(alignment > bestAlignment)
+        )
+          continue;
+        const ray = world.castRay(
+          new R.Ray(eye, offset),
+          1,
           true,
           undefined,
           undefined,
           player,
-        )
-      );
-    };
-    const key = (Object.keys(controls) as Control[]).find(
-      (k) =>
-        available &&
-        !(k === "journal" && this.journal) &&
-        visible(new V(...controls[k])),
-    );
+        );
+        if (ray && ray.collider !== candidate.panel) continue;
+        key = undefined;
+        door = candidate;
+        bestAlignment = alignment;
+      }
+    }
     if (key) {
       this.prompt =
         "E  " +
@@ -144,29 +172,11 @@ export class Valley {
         } else this[key] = !this[key];
       }
     }
+    if (door) {
+      this.prompt = "E  " + (door.open ? "Close" : "Open") + " · " + door.name;
+      if (use) door.open = !door.open;
+    }
     for (const d of this.doors) {
-      const offset = eye.clone().sub(d.base);
-      const facing = offset.z * look.z < 0;
-      if (
-        available &&
-        !key &&
-        offset.length() < 2.8 &&
-        Math.abs(offset.x) < 1.48 &&
-        facing
-      ) {
-        const ray = world.castRay(
-          new R.Ray(eye, offset.clone().negate()),
-          1,
-          true,
-          undefined,
-          undefined,
-          player,
-        );
-        if (!ray || ray.collider === d.panel) {
-          this.prompt = "E  " + (d.open ? "Close" : "Open") + " · " + d.name;
-          if (use) d.open = !d.open;
-        }
-      }
       if (d.slide === (d.open ? 1 : 0)) continue;
       const next = Math.max(
         0,
