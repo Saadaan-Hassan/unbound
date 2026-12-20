@@ -67,7 +67,7 @@ The 24-mote effect changed 1,313 visible pixels in one Chrome 159 run at 960 × 
 | Playwright Firefox 162.0.1 | 1,250 | 1,303 | 0 |
 | Playwright WebKit 27.2 | 1,257 | 1,290 | 0 |
 
-All three passed the depth and pickup assertions, stopping and restarting particles, reduced motion, disposal on the pagehide event and default startup. Firefox logged the same depth comparison warning on the base game. WebKit logged a non-portable polygon-mode extension warning with the effect enabled. The effect still rendered with zero changed pixels below ground. Playwright WebKit is a browser-engine check. Shipping Safari, mobile and GPU time are unverified.
+A separate Chrome production preview loaded the local effect and texture, kept the development hook absent and completed weight pickup without errors. All three browser engines passed the depth and pickup assertions, stopping and restarting particles, reduced motion, disposal on the pagehide event and default startup. Firefox logged the same depth comparison warning on the base game. WebKit logged a non-portable polygon-mode extension warning with the effect enabled. The effect still rendered with zero changed pixels below ground. Playwright WebKit is a browser-engine check. Shipping Safari, mobile and GPU time are unverified.
 
 ## Godot migration cost
 
