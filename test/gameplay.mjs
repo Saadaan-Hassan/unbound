@@ -34,6 +34,7 @@ try {
   for (const script of [
     "responsiveness",
     "browser",
+    "ridge",
     "bridge",
     "transfer",
     "valley",
