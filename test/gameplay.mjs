@@ -16,7 +16,13 @@ const report = {
 };
 const server = await createServer({
   configFile: false,
-  server: { host: "127.0.0.1", port: 0, strictPort: true },
+  server: {
+    host: "127.0.0.1",
+    hmr: false,
+    watch: null,
+    port: 0,
+    strictPort: true,
+  },
 });
 try {
   await server.listen();
@@ -25,7 +31,13 @@ try {
     throw new Error("No local Vite address");
   const url = `http://127.0.0.1:${address.port}/`;
   console.log("Game at", url, "Evidence in", directory);
-  for (const script of ["responsiveness", "browser", "valley"]) {
+  for (const script of [
+    "responsiveness",
+    "browser",
+    "bridge",
+    "transfer",
+    "valley",
+  ]) {
     const started = performance.now();
     const log = createWriteStream(resolve(directory, script + ".log"));
     const child = spawn(process.execPath, [`test/${script}.mjs`], {
