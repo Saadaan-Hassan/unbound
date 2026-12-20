@@ -82,7 +82,7 @@ async function start() {
     const alpha = acc / dt;
     for (const { body, node, prev, rot } of objects) {
       node.position.lerpVectors(prev, body.translation(), alpha);
-      node.quaternion.copy(rot).slerp(body.rotation(), alpha);
+      node.quaternion.copy(rot).slerp(new T.Quaternion().copy(body.rotation()), alpha);
     }
     const hero = art.hero;
     hero.position.lerpVectors(previous, g.feet, alpha);
