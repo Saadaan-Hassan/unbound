@@ -1,0 +1,165 @@
+:root {
+  font:
+    500 15px/1.5 system-ui,
+    sans-serif;
+  color: #fffced;
+  background: #18282b;
+  --ink: #102628db;
+  --gold: #ffda92;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  outline: none;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+#mark,
+#guide,
+#hint,
+#reticle {
+  position: fixed;
+  pointer-events: none;
+}
+#mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  top: 22px;
+  left: 24px;
+  color: #183438;
+  font: bold 14px system-ui;
+  letter-spacing: 0.22em;
+  text-shadow: 0 1px 6px #fffb;
+}
+#guide {
+  inset: auto 20px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+button,
+#intro,
+#hint {
+  border: 1px solid #fff3;
+  background: var(--ink);
+  color: inherit;
+  font: inherit;
+  border-radius: 10px;
+  padding: 9px 14px;
+}
+button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(1.2);
+}
+kbd {
+  font: 600 0.9em system-ui;
+  color: var(--gold);
+  margin-right: 3px;
+}
+#options {
+  margin-left: auto;
+}
+#reticle {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2px 1px #132526cc;
+}
+#hint {
+  bottom: 21%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  text-align: center;
+}
+dialog {
+  box-sizing: border-box;
+  background: #13282afa;
+  color: #fffced;
+  border-radius: 18px;
+  border: 1px solid #ffffff2b;
+  width: min(430px, 95vw);
+  padding: 24px;
+  max-height: 94dvh;
+  accent-color: var(--gold);
+}
+dialog::backdrop {
+  background: #081a217a;
+}
+h1 {
+  font:
+    500 26px Georgia,
+    serif;
+  margin: 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 8px;
+  font-size: 14px;
+  border-block: 1px solid #fff2;
+  padding-block: 16px;
+}
+dd {
+  text-align: right;
+  margin: 0;
+  color: var(--gold);
+}
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 35px;
+  font-size: 14px;
+}
+input {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+}
+input[type="range"] {
+  width: 35%;
+}
+label output {
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#resume {
+  margin-top: 16px;
+  background: var(--gold);
+  color: #152b28;
+  font-weight: 650;
+  width: 100%;
+}
+:has(dialog[open]) #guide,
+:has(dialog[open]) #hint,
+:has(dialog[open]) #reticle {
+  visibility: hidden;
+}
+@media (max-width: 600px) {
+  #intro {
+    display: none;
+  }
+  dialog {
+    padding: 16px;
+  }
+}

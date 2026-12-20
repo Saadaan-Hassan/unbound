@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>UNBOUND · The Court</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas
+      id="game"
+      tabindex="0"
+      aria-label="The court. Use WASD to move. Press Escape for controls."
+    ></canvas>
+    <div id="mark">
+      <svg
+        viewBox="0 0 24 24"
+        width="23"
+        height="23"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path
+          d="M16 7 12 2 3 13 12 22 21 11 19 9M8 13 12 17 17 11M9 10 12 7 14 10"
+        /></svg
+      >UNBOUND
+    </div>
+    <div id="reticle"></div>
+    <output id="hint" hidden></output>
+    <div id="guide">
+      <span id="intro"
+        ><kbd>WASD</kbd> Move　<kbd>Space</kbd> Jump　<span id="look"
+          >Click to look</span
+        ></span
+      >
+      <button id="options"><kbd>Esc</kbd> Controls</button>
+    </div>
+    <dialog aria-labelledby="title">
+      <h1 id="title">Court paused</h1>
+      <dl>
+        <dt>Move · sprint · crouch</dt>
+        <dd>WASD · Shift · C</dd>
+        <dt>Jump / climb marked ledge</dt>
+        <dd>Space</dd>
+        <dt>Look · aim</dt>
+        <dd>Mouse or drag · RMB</dd>
+        <dt>Carry / release · toss</dt>
+        <dd>E · LMB</dd>
+        <dt>Rotate · lower to place</dt>
+        <dd>X or wheel · hold V</dd>
+        <dt>Pause / release mouse</dt>
+        <dd>Esc</dd>
+        <dt class="dev" hidden>Restart court</dt>
+        <dd class="dev" hidden>Backquote</dd>
+      </dl>
+      <label
+        >Look sensitivity<input
+          id="sensitivity"
+          type="range"
+          min="0.25"
+          max="3"
+          step="0.05"
+          value="1" /><output id="gain"></output
+      ></label>
+      <label
+        >Field of view<input
+          id="fov"
+          type="range"
+          min="50"
+          max="90"
+          value="64" /><output id="angle"></output
+      ></label>
+      <label>Invert vertical look<input type="checkbox" id="invert" /></label>
+      <label>Reduce motion<input type="checkbox" id="reduced" /></label>
+      <button id="resume" autofocus>Resume</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
