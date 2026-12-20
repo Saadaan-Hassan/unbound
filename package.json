@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "tsx --test test/*.test.ts",
     "smoke": "node test/browser.mjs",
-    "valley": "node test/valley.mjs"
+    "valley": "node test/valley.mjs",
+    "playtest": "node test/gameplay.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

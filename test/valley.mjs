@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { baseUrl, evidence } from "./playtest-env.mjs";
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--enable-unsafe-swiftshader"],
@@ -17,14 +18,14 @@ try {
     if (m.type() === "error") errors.push(m.text());
     console.log(m.text().slice(0, 160));
   });
-  await page.goto("http://127.0.0.1:5178/");
+  await page.goto(baseUrl);
   await page.waitForFunction(() => window.court?.tick > 12, null, {
     timeout: 8000,
   });
   const state = () => page.evaluate(() => window.court);
   const shot = async (name) => {
     console.log(name, (await state()).feet);
-    await page.screenshot({ path: "docs/evidence/valley-" + name + ".png" });
+    await page.screenshot({ path: evidence("valley-" + name + ".png") });
   };
   await shot("ridge");
   const key = page.keyboard;
@@ -80,15 +81,21 @@ try {
   await z(11);
   await x(18);
   await z(27.65);
-  // Approach the door from the west side of the opening, clear of the lamp switch.
-  await x(31.35);
+  await x(32);
   await z(26);
   await shot("village");
   await z(24);
   await use();
   assert.ok((await state()).valley.doors[1] > 0.95);
+  assert.equal((await state()).valley.lights, false);
   await z(19);
   await shot("workshop");
+  await z(26);
+  await x(34.5);
+  await z(24.35);
+  await use();
+  assert.equal((await state()).valley.lights, true);
+  await shot("workshop-lamps");
   await z(27.65);
   await x(43);
   await z(2);
@@ -122,6 +129,18 @@ try {
   await z(-42);
   await x(1.15);
   await shot("inside");
+  await x(-2);
+  await z(-41);
+  const suspended = (await state()).valley.stones[0].y;
+  await use();
+  assert.equal((await state()).valley.lab, false);
+  assert.ok((await state()).valley.stones[0].y < suspended - 0.65);
+  await shot("gravity-grounded");
+  await use();
+  await wait(75);
+  assert.equal((await state()).valley.lab, true);
+  assert.ok((await state()).valley.stones[0].y > suspended - 0.25);
+  await shot("gravity-restored");
   await x(0);
   await z(-38);
   await x(6.2);
