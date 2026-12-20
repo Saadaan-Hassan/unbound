@@ -117,7 +117,6 @@ function build(kind: string) {
           disk(gold, 0.083, 0.166, [x, -0.28, z], true);
         }
       }
-      box(teal, [0.6, 0.47, 0.8], [0.25, 0.29, -0.42], [0, 0.17, 0], 0.08);
       break;
     case "log":
       disk(dark, 0.223, 2.29, [0, 0, 0], true);

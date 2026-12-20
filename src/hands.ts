@@ -39,7 +39,7 @@ export class Hands {
         this.focus.kind ??
         (this.focus.material === "rock" ? "boulder" : "crate");
       return this.focus.kind === "cart"
-        ? "Cart · Walk against it to push"
+        ? "Cart · E  Grip an end · Walk to push"
         : this.canLift(this.focus)
           ? "E  Carry " + name
           : name + "  ·  Too heavy to lift";
@@ -174,7 +174,9 @@ export class Hands {
         ? eye.y - this.player.translation().y > 0.45
           ? 1.04
           : 0.55
-        : 0.42);
+        : p.kind === "basket"
+          ? 0.06
+          : 0.42);
     // A velocity-limited spring leaves all contact resolution to Rapier.
     const v = desired
       .sub(pos)

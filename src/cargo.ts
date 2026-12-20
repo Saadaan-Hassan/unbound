@@ -4,7 +4,7 @@ import type { Interactable, XYZ } from "./types";
 
 type Kind = Exclude<
   NonNullable<Interactable["kind"]>,
-  "beam" | "stone" | "iron"
+  "beam" | "stone" | "iron" | "spindle"
 >;
 const sizes: Record<Kind, XYZ> = {
   cart: [0.89, 0.6, 1.1],
@@ -121,6 +121,7 @@ export function cargo(world: R.World): Interactable[] {
   place("crate-a", "crate", 11, 29, 23.5);
   place("crate-b", "crate", 11, 29, 24.6);
   place("crate-mill", "crate", 12, -22, -15);
+  place("crate-orchard", "crate", 11, -36.3, 24.3);
   // Reachable low fruit is distinct from the distant clusters in the canopy.
   for (let i = 0; i < 5; i++)
     place("low-berry-" + i, "berry", 0.8, -55 + 3.1 * i, 25.1, 1.17, true);

@@ -20,6 +20,7 @@ export interface Interactable extends PhysicsEntity {
     | "sack"
     | "basket"
     | "beam"
+    | "spindle"
     | "stone"
     | "iron"
     | "berry"
