@@ -12,7 +12,18 @@ export interface PhysicsEntity {
   collider: R.Collider;
 }
 export interface Interactable extends PhysicsEntity {
-  kind?:string; half?:XYZ; parts?:R.Collider[]
+  kind?:
+    | "cart"
+    | "crate"
+    | "weight"
+    | "log"
+    | "sack"
+    | "basket"
+    | "berry"
+    | "lantern";
+  onBranch?: boolean;
+  half?: XYZ;
+  parts?: R.Collider[];
   material: "oak" | "rock";
   home: XYZ;
   mass: number;

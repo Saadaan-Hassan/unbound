@@ -170,10 +170,12 @@ function path(x: number, z: number) {
     center,
     crossing,
     x >= -35 && x <= 42 ? crossRoad : 99,
-    z > 12 && z < 24 ? Math.min(Math.abs(x + 35), Math.abs(x - 32)) : 99,
+    z > 12 && z < 28 ? Math.min(Math.abs(x + 26), Math.abs(x - 18)) : 99,
+    (x >= -44 && x <= -26) || (x >= 18 && x <= 42) ? Math.abs(z - 27) : 99,
+    x >= 22 && x <= 28 ? Math.abs(z + 23) : 99,
     z < -12 && z > -24 ? Math.abs(x + 26) : 99,
     z < -12 && z >= -41 ? Math.abs(x - 22) : 99,
-    z <= -37 && x >= 0 && x <= 22 ? Math.abs(z + 41) : 99,
+    z <= -37 && x >= 0 && x <= 22 ? Math.abs(z + 38) : 99,
   );
 }
 

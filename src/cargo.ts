@@ -2,9 +2,7 @@ import R from "@dimforge/rapier3d-compat";
 import { layer } from "./physics";
 import type { Interactable, XYZ } from "./types";
 
-type Kind =
-  "cart" | "crate" | "sack" | "berry" | "weight" | "log" | "basket" | "lantern";
-
+type Kind = NonNullable<Interactable["kind"]>;
 const sizes: Record<Kind, XYZ> = {
   cart: [0.89, 0.6, 1.1],
   crate: [0.35, 0.35, 0.35],
@@ -65,6 +63,7 @@ export function cargo(world: R.World): Interactable[] {
     x: number,
     z: number,
     y = 0,
+    onBranch = false,
   ) {
     const half = sizes[kind];
     const home: XYZ = [x, y + half[1] + 0.015, z];
@@ -77,6 +76,7 @@ export function cargo(world: R.World): Interactable[] {
         .setAngularDamping(kind === "berry" ? 4 : 1.6)
         .setLinearDamping(cart ? 1 : 0.35),
     );
+    if (onBranch) body.setBodyType(R.RigidBodyType.Fixed, true);
     const ds = shapes(kind);
     const parts = ds.map((d) =>
       world.createCollider(
@@ -91,6 +91,7 @@ export function cargo(world: R.World): Interactable[] {
     const item = {
       id,
       kind,
+      onBranch,
       home,
       half,
       body,
@@ -117,5 +118,8 @@ export function cargo(world: R.World): Interactable[] {
   place("crate-a", "crate", 11, 29, 23.5);
   place("crate-b", "crate", 11, 29, 24.6);
   place("crate-mill", "crate", 12, -22, -15);
+  // Reachable low fruit is distinct from the distant clusters in the canopy.
+  for (let i = 0; i < 5; i++)
+    place("low-berry-" + i, "berry", 0.8, -55 + 3.1 * i, 25.1, 1.17, true);
   return items;
 }

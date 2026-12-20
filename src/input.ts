@@ -13,7 +13,9 @@ const bindings: Record<string, string> = {
   KeyX: "rotate",
   KeyV: "lower",
   Escape: "pause",
-  ...(import.meta.env.DEV ? { Backquote: "reset", KeyH:"hud", F2:"court" } : {}),
+  ...(import.meta.env.DEV
+    ? { Backquote: "reset", KeyH: "hud", F2: "court" }
+    : {}),
 };
 // Reserved by the gameplay contract. No action emitted until a power exists.
 export const reserved = {
@@ -155,7 +157,7 @@ export class Input {
       if (this.paused) return;
       if (e.button === 2) press("Mouse2");
       if (e.button !== 0) return;
-      if (locked) press("Mouse0");
+      if (document.pointerLockElement === canvas) press("Mouse0");
       else {
         dragging = true;
         travel = 0;

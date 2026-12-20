@@ -210,7 +210,7 @@ export function cargoArt(scene: T.Scene, p: Interactable) {
   const kind = p.kind!;
   const group = new T.Group();
   if (!cache.has(kind)) cache.set(kind, build(kind));
-  const mesh = new T.Mesh(cache.get(kind), matte);
+  const mesh = new T.Mesh(cache.get(kind), matte.clone());
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
   if (kind === "lantern") {

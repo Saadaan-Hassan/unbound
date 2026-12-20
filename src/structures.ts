@@ -178,6 +178,33 @@ function lodge(
       );
     for (let k = 1; k < d; k += 2)
       box(wood, [w, 0.24, 0.19], [0, eaves - 0.19, -k]);
+    if (name === "workshop") {
+      // Tool board, measuring pegs, plane, mallets and spare worktops.
+      box(wood, [4.5, 1.46, 0.16], [0, 1.97, -d + 0.26]);
+      for (let i = -6; i <= 6; i++) {
+        const x = i * 0.32;
+        box(oak, [0.27, 1.31, 0.08], [x, 1.97, -d + 0.38]);
+        if (i % 2 === 0) {
+          box(pale, [0.066, 0.68, 0.08], [x, 1.91, -d + 0.48], 0.16);
+          box(
+            i % 4 === 0 ? iron : brass,
+            [0.41, 0.2, 0.14],
+            [x - 0.05, 2.21, -d + 0.49],
+            0.16,
+          );
+        }
+      }
+      for (const s of [-1, 1]) {
+        wall(oak, [1, 1, 2.8], [s * 3.25, 0.5, -3.45]);
+        box(pale, [1.15, 0.1, 3], [s * 3.25, 1, -3.45]);
+        for (let i = 0; i < 5; i++)
+          box(
+            i % 2 ? teal : copper,
+            [0.53, 0.12, 0.84],
+            [s * 3.25, 1.12 + i * 0.13, -3.9],
+          );
+      }
+    }
     // Built-in shelf with folded cloth and ceramic storage.
     wall(wood, [w - 1, 0.87, 0.59], [0, 0.435, -d + 0.48]);
     box(pale, [w - 0.88, 0.125, 0.68], [0, 0.88, -d + 0.48]);
@@ -295,6 +322,18 @@ function summit() {
   }
   wall(slate, [0.18, 0.88, 8.4], [-5.06, 4.44, -4]);
   wall(slate, [0.18, 0.88, 6.26], [5.06, 4.44, -2.91]);
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 7; j++)
+      box(
+        (i + j) % 2 ? 0x736f75 : 0x817e84,
+        [0.985, 0.05, 0.985],
+        [i - 4, -0.014, -j - 0.75],
+      );
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++)
+      box(brass, [0.035, 2.7, 0.04], [s * (1.9 + i * 0.5), 1.6, -7.55]);
+    box(slate, [0.16, 0.12, 6.5], [s * 4.55, 0.21, -4]);
+  }
   // Enclosed optical shaft links the chamber and the sky lantern.
   solid([2.25, 11, 2.25], [0, 5.5, -5.8]);
   round(slate, 1.19, 1.19, 11, [0, 5.5, -5.8]);

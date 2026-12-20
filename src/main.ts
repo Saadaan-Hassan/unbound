@@ -2,8 +2,8 @@ import R from "@dimforge/rapier3d-compat";
 import * as T from "three";
 import { Input } from "./input";
 import { Game } from "./game";
-import {buildValley} from './valleyArt'
-import {cargoArt} from './cargoArt'
+import { buildValley } from "./valleyArt";
+import { cargoArt } from "./cargoArt";
 import { blocks } from "./court";
 import { makeArt } from "./art";
 import { dt, vec, up } from "./physics";
@@ -18,19 +18,36 @@ async function start() {
     camera = new T.PerspectiveCamera(64, 1, 0.035, 480);
   const reticle = document.getElementById("reticle")!;
   const input = new Input(canvas),
-    g = new Game(!(import.meta.env.DEV&&location.search==="?court"));
-  const valley=g.valley
-  const draw=valley?buildValley(scene,valley):undefined
-  if(valley)input.pitch=.19
-  document.title=valley?"UNBOUND · The Silent Valley":"UNBOUND · The Court"
-  const hud=document.createElement("pre")
-  hud.hidden=true
-  if(import.meta.env.DEV)document.body.append(hud)
-  
-  const art = makeArt(scene, valley?[]:blocks);
+    g = new Game(!(import.meta.env.DEV && location.search === "?court"));
+  const valley = g.valley;
+  const draw = valley ? buildValley(scene, valley) : undefined;
+  if (valley) {
+    input.pitch = 0.19;
+    document
+      .querySelector("canvas")!
+      .setAttribute(
+        "aria-label",
+        "The Silent Valley. WASD moves, E interacts, Escape opens controls.",
+      );
+  } else
+    canvas.setAttribute(
+      "aria-label",
+      "Practice court. WASD moves, E interacts, Escape opens controls.",
+    );
+  document.title = valley
+    ? "UNBOUND · The Silent Valley"
+    : "UNBOUND · The Court";
+  const hud = document.createElement("pre");
+  hud.hidden = true;
+  if (import.meta.env.DEV) document.body.append(hud);
+
+  const art = makeArt(scene, valley ? [] : blocks);
   const objects = [
     { body: g.platform, node: art.platform },
-    ...g.props.map((p) => ({ body: p.body, node: valley?cargoArt(scene,p):art.prop(p.material) })),
+    ...g.props.map((p) => ({
+      body: p.body,
+      node: valley ? cargoArt(scene, p) : art.prop(p.material),
+    })),
   ].map((o) => ({
     ...o,
     prev: vec(o.body.translation()),
@@ -52,7 +69,17 @@ async function start() {
     Object.defineProperty(window, "court", {
       get: () =>
         structuredClone({
-          valley:valley&&{checkpoint:valley.checkpoint,doors:valley.doors.map(d=>d.slide),fruit:valley.fruit,flow:valley.flow,wheel:valley.wheel,journal:valley.journal,lights:valley.lights,lab:valley.lab,clutch:valley.clutch},
+          valley: valley && {
+            checkpoint: valley.checkpoint,
+            doors: valley.doors.map((d) => d.slide),
+            fruit: valley.fruit,
+            flow: valley.flow,
+            wheel: valley.wheel,
+            journal: valley.journal,
+            lights: valley.lights,
+            lab: valley.lab,
+            clutch: valley.clutch,
+          },
           tick: g.tick,
           feet: g.feet,
           grounded: g.grounded,
@@ -81,8 +108,9 @@ async function start() {
       return;
     }
     if (import.meta.env.DEV && input.take("reset")) location.reload();
-    if(import.meta.env.DEV&&input.take("court"))location.search=valley?"?court":""
-    if(import.meta.env.DEV&&input.take("hud"))hud.hidden=!hud.hidden
+    if (import.meta.env.DEV && input.take("court"))
+      location.search = valley ? "?court" : "";
+    if (import.meta.env.DEV && input.take("hud")) hud.hidden = !hud.hidden;
     acc += elapsed;
     while (acc >= dt) {
       previous = g.feet;
@@ -95,6 +123,11 @@ async function start() {
     }
     const alpha = acc / dt;
     for (const { body, node, prev, rot } of objects) {
+      const surface = node.children[0];
+      if (valley && surface instanceof T.Mesh)
+        surface.material.emissive.setHex(
+          body === g.hands.focus?.body && !g.hands.held ? 0x51300b : 0,
+        );
       node.position.lerpVectors(prev, body.translation(), alpha);
       node.quaternion
         .copy(rot)
@@ -151,10 +184,33 @@ async function start() {
     const point = aimPoint.project(camera);
     reticle.style.top = 50 - point.y * 50 + "%";
     reticle.style.left = 50 + point.x * 50 + "%";
-    draw?.((g.tick+alpha)*dt)
-    if(import.meta.env.DEV&&!hud.hidden){
-      const p=g.hands.held??g.hands.focus
-      hud.textContent=[valley?.checkpoint??"Court",g.feet.toArray().map(n=>n.toFixed(1)).join("  "),g.motion,p&&p.id+"  "+p.body.mass().toFixed(1)+" kg  "+p.body.linvel().y.toFixed(2)+" m/s Y",valley&&"Flow "+valley.flow.toFixed(2)+"  Wheel "+valley.speed.toFixed(2)+" rad/s  Fruit "+valley.fruit].filter(Boolean).join("\n")
+    draw?.((g.tick + alpha) * dt);
+    if (import.meta.env.DEV && !hud.hidden) {
+      const p = g.hands.held ?? g.hands.focus;
+      hud.textContent = [
+        valley?.checkpoint ?? "Court",
+        g.feet
+          .toArray()
+          .map((n) => n.toFixed(1))
+          .join("  "),
+        g.motion,
+        p &&
+          p.id +
+            "  " +
+            p.body.mass().toFixed(1) +
+            " kg  " +
+            p.body.linvel().y.toFixed(2) +
+            " m/s Y",
+        valley &&
+          "Flow " +
+            valley.flow.toFixed(2) +
+            "  Wheel " +
+            valley.speed.toFixed(2) +
+            " rad/s  Fruit " +
+            valley.fruit,
+      ]
+        .filter(Boolean)
+        .join("\n");
     }
     input.prompt(g.hands.prompt);
     renderer.render(scene, camera);

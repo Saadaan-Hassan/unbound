@@ -14,34 +14,49 @@ export class Hands {
     private player: R.Collider,
   ) {}
   get prompt() {
-    if (this.timer > 0) return this.notice;
+    if (
+      this.timer > 0 &&
+      !(
+        this.notice.endsWith("Checkpoint") &&
+        (this.focus || this.court.valley?.prompt)
+      )
+    )
+      return this.notice;
     if (this.held)
       return "E  Drop   ·   X  Rotate   ·   Hold V  Lower   ·   Click  Toss";
+    if (this.focus?.onBranch && this.focus.body.isFixed())
+      return "E  Pick berry";
     if (this.focus)
-      return this.focus.kind==="cart"?"Cart · Walk against it to push":this.canLift(this.focus)
-        ? "E  Carry "+(this.focus.kind??"crate")
-        : "Boulder  ·  Too heavy to lift";
-    return this.court.valley?.prompt??"";
+      return this.focus.kind === "cart"
+        ? "Cart · Walk against it to push"
+        : this.canLift(this.focus)
+          ? "E  Carry " + (this.focus.kind ?? "crate")
+          : "Boulder  ·  Too heavy to lift";
+    return this.court.valley?.prompt ?? "";
   }
   canLift(p: Interactable) {
     return p.carryable && p.mass <= 25;
   }
   warn(text: string) {
     this.notice = text;
-    this.timer = 1.2;
+    this.timer = text.startsWith("Field note") ? 4 : 1.2;
   }
   sight(origin: V, p: Interactable) {
-    const d = vec(p.body.translation()).sub(origin);
-    return (
-      this.court.world.castRay(
-        new R.Ray(origin, d),
-        p.parts?1.6:1,
-        true,
-        undefined,
-        undefined,
-        this.player,
-      )?.collider.parent() === p.body
-    );
+    return (p.parts ?? [p.collider]).some((part) => {
+      const d = vec(part.translation()).sub(origin);
+      return (
+        this.court.world
+          .castRay(
+            new R.Ray(origin, d),
+            1,
+            true,
+            undefined,
+            undefined,
+            this.player,
+          )
+          ?.collider.parent() === p.body
+      );
+    });
   }
   target(eye: V, look: V) {
     // Small reticle tolerance, still require a clear ray to the centre from the player.
@@ -65,7 +80,7 @@ export class Hands {
     );
   }
   release(p: Interactable) {
-    for(const c of p.parts??[p.collider])c.setCollisionGroups(layer.item);
+    for (const c of p.parts ?? [p.collider]) c.setCollisionGroups(layer.item);
     p.body.setLinvel(new V(), true);
     p.body.setAngvel(new V(), true);
     this.held = undefined;
@@ -81,10 +96,13 @@ export class Hands {
     lower: boolean,
   ) {
     this.timer -= dt;
-    this.focus = this.held ? undefined : this.target(eye, look);
+
     if (!this.held && interact && this.focus && this.canLift(this.focus)) {
       this.held = this.focus;
-      for(const c of this.held.parts??[this.held.collider])c.setCollisionGroups(layer.held);
+      if (this.held.body.isFixed())
+        this.held.body.setBodyType(R.RigidBodyType.Dynamic, true);
+      for (const c of this.held.parts ?? [this.held.collider])
+        c.setCollisionGroups(layer.held);
       this.angle = 0;
       interact = false;
       this.timer = 0;
@@ -94,14 +112,28 @@ export class Hands {
     const b = p.body,
       pos = vec(b.translation()),
       offset = pos.clone().sub(eye);
-    const clear = (p.parts??[p.collider]).every(part=>!this.court.world.intersectionWithShape(
-      part.translation(),
-      part.rotation(),
-      p.parts?part.shape:new R.Cuboid(.348,.348,.348),
-      undefined,
-      undefined,
-      undefined,p.body,
-    ));
+    const clear = (p.parts ?? [p.collider]).every(
+      (part) =>
+        !this.court.world.intersectionWithShape(
+          part.translation(),
+          part.rotation(),
+          p.kind === "basket"
+            ? new R.Cuboid(
+                ...(vec(part.halfExtents()!).subScalar(0.003).toArray() as [
+                  number,
+                  number,
+                  number,
+                ]),
+              )
+            : p.parts
+              ? part.shape
+              : new R.Cuboid(0.348, 0.348, 0.348),
+          undefined,
+          undefined,
+          undefined,
+          p.body,
+        ),
+    );
     if (interact || toss || offset.length() > 3) {
       if (!clear) {
         this.warn("Blocked · Make room to release");
@@ -150,7 +182,13 @@ export class Hands {
     for (const p of this.court.props) {
       const b = p.body,
         { x, y, z } = b.translation();
-      if (y < -4 || y > 25 || (this.court.valley?y< -1||Math.abs(x)>70||Math.abs(z)>50:Math.max(Math.abs(x), Math.abs(z)) > 15.5)) {
+      if (
+        y < -4 ||
+        y > 25 ||
+        (this.court.valley
+          ? y < -1 || Math.abs(x) > 70 || Math.abs(z) > 50
+          : Math.max(Math.abs(x), Math.abs(z)) > 15.5)
+      ) {
         this.releaseLost(p);
         continue;
       }
@@ -168,13 +206,16 @@ export class Hands {
       this.court.world.intersectionWithShape(
         home,
         identity,
-        p.half?new R.Cuboid(...p.half):p.collider.shape,
+        p.half ? new R.Cuboid(...p.half) : p.collider.shape,
         undefined,
         undefined,
-        undefined,p.body,
+        undefined,
+        p.body,
       )
     )
       home.y += 1.2;
+    if (p.onBranch && home.y === p.home[1])
+      p.body.setBodyType(R.RigidBodyType.Fixed, true);
     p.body.setTranslation(home, true);
     p.body.setRotation(identity, true);
     p.body.setLinvel(new V(), true);
