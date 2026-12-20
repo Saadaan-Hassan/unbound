@@ -13,7 +13,16 @@ No downloaded textures, fonts, audio or external asset requests. Text uses insta
 | Asset | Author and source | License | Local path and changes |
 | --- | --- | --- | --- |
 | Wooden Bucket 01 | James Ray Cock, [Poly Haven](https://polyhaven.com/a/wooden_bucket_01) | [CC0](https://polyhaven.com/license) | public/bucket.glb. Packed the 1K glTF and binary locally, resized the three maps to 256 px including normal and packed material channels. Cloned at the well and workshop with a 24 m detail cutoff. Decorative only. |
-| Slopes, painted banks, groves, sky and water | UNBOUND project, original procedural geometry | Project source | src/terrain.ts and src/landscape.ts. Shared height samples, generated grain, vertex colour and instanced detail. |
+| Slopes, painted banks, groves, sky and water | UNBOUND project, original procedural geometry | Project source | src/terrain.ts and src/landscape.ts. Shared height samples, texture blending, vertex colour and instanced detail. Boughs, grass blades and distant ridges are authored in src/valleyLandforms.ts. |
 | Homes, mill, tower, mechanisms, cargo, orchard and journal | UNBOUND project, original procedural geometry | Project source | src/structures.ts, src/valleyArt.ts and src/cargoArt.ts. Batched buildings, instanced foliage and shared prop meshes. The cart wheels and floating splinters are visual stand-ins. |
 
-The bucket is the only imported visual asset. The earlier note about no downloaded textures applies to the court. No CDN requests or runtime asset generation service.
+The note about downloaded textures applies to the court. The valley loads local assets at runtime.
+
+| Surface | Author and source | License | Local files |
+| --- | --- | --- | --- |
+| Grass Ground | Charlotte Baglioni, [Poly Haven](https://polyhaven.com/a/grass_ground) | CC0 | public/valley/meadow.webp and meadow.normal.webp. Colour graded toward cool green. |
+| Gravelly Sand | Dario Barresi, [Poly Haven](https://polyhaven.com/a/gravelly_sand) | CC0 | public/valley/track.webp and track.normal.webp |
+| Rough Wood | Rob Tuytel, [Poly Haven](https://polyhaven.com/a/rough_wood) | CC0 | public/valley/timber.webp and timber.normal.webp |
+| Rock Face 04 | Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/rock_face_04) | CC0 | public/valley/stone.webp and stone.normal.webp |
+
+The eight maps were converted to WebP from 1K source JPEGs. The albedo maps are 512 px and the OpenGL tangent-space normals are 256 px. Total encoded size is 321,298 bytes. [Poly Haven asset license](https://polyhaven.com/license).
