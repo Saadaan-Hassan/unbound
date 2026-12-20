@@ -78,3 +78,5 @@ Review caught the initial camera hiding the crate and entering the character at 
 ## Limits
 
 The camera angle becomes steep against a wall. The procedural hands approximate contact and can separate from an obstructed crate. Back away if a release is blocked. Forced fall recovery uses an isolated physics fixture. No real-world falls are required for normal play. Settings reset on reload. Safari, mobile and extended sessions are unverified. pnpm skipped the esbuild install script and Vite warned about the single large JS chunk containing the engines. Build and runtime checks passed with those warnings.
+
+The pre-Prompt 03 decision and measurements are in [the technology evaluation](technology-evaluation.md). The Effekseer prototype lives on its own branch.
