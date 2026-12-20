@@ -113,6 +113,8 @@ export class Input {
       resume();
     };
     window.addEventListener("blur", pause);
+    document.addEventListener("freeze", pause);
+    window.addEventListener("pagehide", pause);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pause();
     });

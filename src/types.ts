@@ -21,3 +21,39 @@ export interface Interactable extends PhysicsEntity {
 }
 export type Motion =
   "idle" | "walk" | "run" | "jump" | "fall" | "land" | "crouch";
+
+// Contract boundaries only. No abilities, encounters or persistence run in the court.
+export interface AbilityTarget {
+  id: string;
+  position: XYZ;
+}
+export interface AbilityContext {
+  tick: number;
+  sourceId?: string;
+  target: AbilityTarget;
+}
+export interface EnvironmentalVolume {
+  id: string;
+  center: XYZ;
+  size: XYZ;
+}
+export interface WorldEvent {
+  tick: number;
+  kind: string;
+  entityIds: string[];
+}
+export interface EncounterState {
+  id: string;
+  discoveries: string[];
+}
+export interface SaveState {
+  version: 1;
+  configVersion: number;
+  playerFeet: XYZ;
+  entities: {
+    id: string;
+    position: XYZ;
+    orientation: [number, number, number, number];
+  }[];
+  encounters: EncounterState[];
+}

@@ -74,6 +74,7 @@ export class Hands {
     eye: V,
     forward: V,
     look: V,
+    velocity: V,
     interact: boolean,
     toss: boolean,
     rotate: boolean,
@@ -121,11 +122,18 @@ export class Hands {
     }
     if (rotate) this.angle += Math.PI / 12;
     const desired = eye.clone().addScaledVector(forward, 1.05);
-    desired.y = Math.max(eye.y - (lower ? 1.04 : 0.42), eye.y - 1.04);
+    desired.y =
+      eye.y -
+      (lower
+        ? eye.y - this.player.translation().y > 0.45
+          ? 1.04
+          : 0.55
+        : 0.42);
     // A velocity-limited spring leaves all contact resolution to Rapier.
     const v = desired
       .sub(pos)
       .multiplyScalar(115)
+      .addScaledVector(velocity.clampLength(0, 4), 20)
       .addScaledVector(b.linvel(), -20)
       .addScaledVector(up, 9.81)
       .clampLength(0, 80);

@@ -97,7 +97,8 @@ export class Game extends Court {
   step(input: Commands) {
     this.tick++;
     this.hands.recover();
-    if (this.body.translation().y < -4) {
+    const { x, y, z } = this.body.translation();
+    if (y < -4 || Math.max(Math.abs(x), Math.abs(z)) > 15.5) {
       this.body.setTranslation(new V(0, 2.9, 9), true);
       this.velocity.set(0, 0, 0);
       this.climb = undefined;
@@ -131,6 +132,7 @@ export class Game extends Court {
       this.eye,
       f,
       look,
+      vec(this.body.linvel()),
       input.take("interact"),
       input.take("toss"),
       input.take("rotate"),
@@ -174,6 +176,7 @@ export class Game extends Court {
     }
     v.y = Math.max(-22, v.y - 9.81 * dt);
     const delta = v.clone().multiplyScalar(dt);
+
     if (ride) delta.x += deckX - this.platform.translation().x;
     if (this.climb) {
       delta.copy(this.climb).sub(pos);
@@ -182,7 +185,24 @@ export class Game extends Court {
       v.set(0, 0, 0);
     }
     const c = this.controller;
-    c.computeColliderMovement(this.capsule, delta, undefined, layer.player);
+    // Resolve flat support planes analytically while fully supported. Avoid
+    // numerical drift from repeatedly sweeping tangentially into the floor.
+    const deckPos = this.platform.translation();
+    const supported =
+      ride &&
+      Math.abs(pos.x - deckPos.x) < 1.46 &&
+      Math.abs(pos.z - deckPos.z) < 1.46;
+    const flat = supported || (feet.y < 0.025 && feet.y >= 0);
+    const support = supported ? this.deck : this.solids.get("grass");
+    const resting = flat && delta.y <= 0 && !this.climb;
+    if (resting) delta.y = (supported ? 0.255 : 0.015) - feet.y;
+    c.computeColliderMovement(
+      this.capsule,
+      delta,
+      undefined,
+      layer.player,
+      (collider) => !flat || collider !== support,
+    );
     const moved = vec(c.computedMovement());
     const next = pos.add(moved);
     if (
@@ -192,7 +212,7 @@ export class Game extends Court {
       this.climb = undefined;
     this.body.setNextKinematicTranslation(next);
     if (v.y > 0 && moved.y < delta.y * 0.4) v.y = 0;
-    const ground = c.computedGrounded() && v.y <= 0 && !this.climb;
+    const ground = (resting || c.computedGrounded()) && v.y <= 0 && !this.climb;
     if (ground && !this.grounded && v.y < -2) this.landing = 0.14;
     this.landing -= dt;
     if (ground) v.y = 0;
