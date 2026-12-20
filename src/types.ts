@@ -19,6 +19,9 @@ export interface Interactable extends PhysicsEntity {
     | "log"
     | "sack"
     | "basket"
+    | "beam"
+    | "stone"
+    | "iron"
     | "berry"
     | "lantern";
   onBranch?: boolean;
@@ -26,15 +29,18 @@ export interface Interactable extends PhysicsEntity {
   parts?: R.Collider[];
   material: "oak" | "rock";
   home: XYZ;
+  homeYaw?: number;
+  baseMass?: number;
   mass: number;
   min: number;
   max: number;
   carryable: boolean;
+  carryLimit?: number;
 }
 export type Motion =
   "idle" | "walk" | "run" | "jump" | "fall" | "land" | "crouch";
 
-// Contract boundaries only. No abilities, encounters or persistence run in the court.
+// Stable identifiers for serialized ability and encounter records.
 export interface AbilityTarget {
   id: string;
   position: XYZ;

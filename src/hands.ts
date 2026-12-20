@@ -9,6 +9,7 @@ export class Hands {
   angle = 0;
   notice = "";
   timer = 0;
+  onRecover?: (p: Interactable) => void;
   constructor(
     private court: Court,
     private player: R.Collider,
@@ -26,16 +27,20 @@ export class Hands {
       return "E  Drop   ·   X  Rotate   ·   Hold V  Lower   ·   Click  Toss";
     if (this.focus?.onBranch && this.focus.body.isFixed())
       return "E  Pick berry";
-    if (this.focus)
+    if (this.focus) {
+      const name =
+        this.focus.kind ??
+        (this.focus.material === "rock" ? "boulder" : "crate");
       return this.focus.kind === "cart"
         ? "Cart · Walk against it to push"
         : this.canLift(this.focus)
-          ? "E  Carry " + (this.focus.kind ?? "crate")
-          : "Boulder  ·  Too heavy to lift";
+          ? "E  Carry " + name
+          : name + "  ·  Too heavy to lift";
+    }
     return this.court.valley?.prompt ?? "";
   }
   canLift(p: Interactable) {
-    return p.carryable && p.mass <= 25;
+    return p.carryable && p.mass <= (p.carryLimit ?? 25);
   }
   warn(text: string) {
     this.notice = text;
@@ -50,7 +55,7 @@ export class Hands {
             new R.Ray(origin, d),
             1,
             true,
-            undefined,
+            R.QueryFilterFlags.EXCLUDE_SENSORS,
             undefined,
             this.player,
           )
@@ -58,7 +63,7 @@ export class Hands {
       );
     });
   }
-  target(eye: V, look: V) {
+  target(eye: V, look: V, reach = 3) {
     // Small reticle tolerance, still require a clear ray to the centre from the player.
     const hit = this.court.world.castShape(
       eye,
@@ -66,18 +71,41 @@ export class Hands {
       look,
       new R.Ball(0.15),
       0,
-      2.8,
+      reach - 0.2,
       true,
-      undefined,
+      R.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
       this.player,
     );
     return this.court.props.find(
       (p) =>
         p.body === hit?.collider.parent() &&
-        eye.distanceTo(p.body.translation()) <= 3 &&
+        (p.body.isDynamic() || p.onBranch) &&
+        ((p.kind === "beam" && reach === 3) ||
+          eye.distanceTo(p.body.translation()) <= reach) &&
         this.sight(eye, p),
     );
+  }
+  canRelease(p: Interactable) {
+    // Permit resting contact, still checking the full footprint of long or rotated cargo.
+    return (p.parts ?? [p.collider]).every((part) => {
+      let shape = part.shape;
+      if (part.shapeType() === R.ShapeType.Cuboid) {
+        const { x, y, z } = part.halfExtents()!;
+        shape = new R.Cuboid(x - 0.003, y - 0.003, z - 0.003);
+      } else if (part.shapeType() === R.ShapeType.Ball) {
+        shape = new R.Ball(part.radius() - 0.003);
+      }
+      return !this.court.world.intersectionWithShape(
+        part.translation(),
+        part.rotation(),
+        shape,
+        R.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        undefined,
+        p.body,
+      );
+    });
   }
   release(p: Interactable) {
     for (const c of p.parts ?? [p.collider]) c.setCollisionGroups(layer.item);
@@ -112,30 +140,9 @@ export class Hands {
     const b = p.body,
       pos = vec(b.translation()),
       offset = pos.clone().sub(eye);
-    const clear = (p.parts ?? [p.collider]).every(
-      (part) =>
-        !this.court.world.intersectionWithShape(
-          part.translation(),
-          part.rotation(),
-          p.kind === "basket"
-            ? new R.Cuboid(
-                ...(vec(part.halfExtents()!).subScalar(0.003).toArray() as [
-                  number,
-                  number,
-                  number,
-                ]),
-              )
-            : p.parts
-              ? part.shape
-              : new R.Cuboid(0.348, 0.348, 0.348),
-          undefined,
-          undefined,
-          undefined,
-          p.body,
-        ),
-    );
-    if (interact || toss || offset.length() > 3) {
-      if (!clear) {
+    const beam = p.kind === "beam";
+    if (interact || toss || offset.length() > (beam ? 6 : 3)) {
+      if (!this.canRelease(p)) {
         this.warn("Blocked · Make room to release");
         return;
       }
@@ -153,7 +160,8 @@ export class Hands {
       return;
     }
     if (rotate) this.angle += Math.PI / 12;
-    const desired = eye.clone().addScaledVector(forward, 1.05);
+    const reach = beam ? 3.98 : p.kind === "stone" ? 1.5 : 1.05;
+    const desired = eye.clone().addScaledVector(forward, reach);
     desired.y =
       eye.y -
       (lower
@@ -179,9 +187,18 @@ export class Hands {
     );
   }
   recover() {
+    if (this.held && !this.court.props.includes(this.held)) {
+      if (this.held.body.isValid() && this.held.collider.isValid())
+        this.release(this.held);
+      else this.held = undefined;
+    }
     for (const p of this.court.props) {
-      const b = p.body,
-        { x, y, z } = b.translation();
+      const b = p.body;
+      if (!b.isValid() || !p.collider.isValid()) {
+        if (this.held === p) this.held = undefined;
+        continue;
+      }
+      const { x, y, z } = b.translation();
       if (
         y < -4 ||
         y > 25 ||
@@ -200,14 +217,16 @@ export class Hands {
   }
   releaseLost(p: Interactable) {
     if (this.held === p) this.release(p);
+    this.onRecover?.(p);
     const home = new V(...p.home);
+    const rotation = new Q().setFromAxisAngle(up, p.homeYaw ?? 0);
     while (
       home.y < 10 &&
       this.court.world.intersectionWithShape(
         home,
-        identity,
+        rotation,
         p.half ? new R.Cuboid(...p.half) : p.collider.shape,
-        undefined,
+        R.QueryFilterFlags.EXCLUDE_SENSORS,
         undefined,
         undefined,
         p.body,
@@ -217,7 +236,7 @@ export class Hands {
     if (p.onBranch && home.y === p.home[1])
       p.body.setBodyType(R.RigidBodyType.Fixed, true);
     p.body.setTranslation(home, true);
-    p.body.setRotation(identity, true);
+    p.body.setRotation(rotation, true);
     p.body.setLinvel(new V(), true);
     p.body.setAngvel(new V(), true);
   }
