@@ -80,3 +80,13 @@ Review caught the initial camera hiding the crate and entering the character at 
 The camera angle becomes steep against a wall. The procedural hands approximate contact and can separate from an obstructed crate. Back away if a release is blocked. Forced fall recovery uses an isolated physics fixture. No real-world falls are required for normal play. Settings reset on reload. Safari, mobile and extended sessions are unverified. pnpm skipped the esbuild install script and Vite warned about the single large JS chunk containing the engines. Build and runtime checks passed with those warnings.
 
 The pre-Prompt 03 decision and measurements are in [the technology evaluation](technology-evaluation.md). The Effekseer prototype lives on its own branch.
+
+## Grounded Silent Valley art pass
+
+The chosen direction is grounded and atmospheric, with weathered materials and natural proportions. The ridge-to-bridge route is the reference slice. It uses a muted palette, a cloudy sky, receding mountain ridges, irregular pine boughs, a gravel track, aged bridge timber, rippling water and a more naturally proportioned traveler. The traveler still uses procedural joints and gait. Terrain height, collisions, interactions and the camera controller retain their existing gameplay values.
+
+[Original ridge](evidence/valley-ridge.png) · [Updated ridge](evidence/grounded-valley/ridge.jpg) · [Updated bridge](evidence/grounded-valley/broken-span.jpg)
+
+The valley uses ACES tone mapping, one directional shadow light and hemisphere fill. The eight local color and normal maps add 321 kB of encoded assets. Near grass has instanced blade geometry and the river animation affects visual normals only. Buildings retain their existing meshes and art. This slice establishes material and lighting direction. A full character rig, animation clips and an interior art pass remain future work.
+
+Production build and 27 physics tests passed. The full Chrome valley route completed through the observatory roof. The route now approaches the workshop door from the west side to avoid selecting the light switch. A separate Chrome check captured the ridge and bridge, loaded all eight maps and passed pause/resume at 1024 × 600. Firefox and Playwright WebKit passed startup and movement checks. Mobile hardware and frame-rate impact are unmeasured.
