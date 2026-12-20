@@ -1,6 +1,6 @@
 # Production ledger · main
 
-Tested gameplay revision c0ed820. Work stopped at the end of Prompt 01. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
+Tested gameplay revision 36352c4. The Silent Valley is the default level. Work stops at Prompt 02. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
 
 | Scope | Status | Evidence |
 | --- | --- | --- |
@@ -9,7 +9,48 @@ Tested gameplay revision c0ed820. Work stopped at the end of Prompt 01. See [lau
 | 01 · collision, movement and handling | verified | test/court.test.ts runs the same Game.step as the app. 14 tests passed. Covers sprint and diagonal distance, slide and five-second wall contact, jump and buffer, ramp, stairs, deck ride, ledge mantle, forced crouch, doorway carry, moving release, push, pickup, toss, boulder rejection, occlusion, blocked release, rapid inputs and fall/prop recovery. |
 | 01 · input and lifecycle | verified | test/browser.mjs drives Chrome with keyboard and mouse. Drag, capture, Escape unlock, pause/resume, repeated inputs, real tab focus switch, input clearing and court reset passed. No console errors or uncaught exceptions on the final run. |
 | 01 · subjective handling and preference tuning | implemented not verified | Sensitivity, FOV, invert and reduced motion available. Awaiting personal review. |
-| 02 onward | not started | Outside approved scope. |
+| 02 · continuous level | verified | pnpm valley drove the character through all seven landmark areas and four interiors, across the ford, up the guarded cliff path and onto the 11 m roof. |
+| 02 · props and recovery | verified | 13 additional physics tests including harvesting, corner fruit, loaded basket release, cart push, crate stack, log carry, door reversal, deep water, stone recovery and bench reset. |
+| 02 · mechanisms | verified | Keyboard playthrough opened the sluice and read the journal. Fixed-step fixtures checked clutch isolation, two-way suspension, lights and the side rail. |
+| 02 · development and production | verified | F2 switched levels. H reported the held weight at 21 kg. Production ignored ?court, omitted window.court, served bucket.glb and supported weight pickup. |
+| 03 onward | not started | Awaiting player review. |
+
+## Valley verification
+
+With the dev server running, run pnpm valley and pnpm smoke separately. Both use installed Chrome. The valley route starts at the ridge and uses normal keyboard and mouse input in a 1056 × 640 window. Assertions read the detached development snapshot. No teleport or scenario flag writes. Fixed-step unit fixtures separately position the capsule for edge cases.
+
+- [Ridge](evidence/valley-ridge.png), [broken span](evidence/valley-river.png), [orchard](evidence/valley-orchard.png), [square](evidence/valley-village.png), [workshop](evidence/valley-workshop.png)
+- [Ford](evidence/valley-ford.png), [mill](evidence/valley-mill.png), [wheel](evidence/valley-wheel.png), [maintenance room](evidence/valley-maintenance.png)
+- [Cliff](evidence/valley-cliff.png), [journal](evidence/valley-archive.png), [observatory](evidence/valley-observatory.png), [stone chamber](evidence/valley-inside.png), [overlook](evidence/valley-overlook.png)
+
+Final frozen install succeeded. The production build transformed 25 modules. JavaScript was 5,012.98 kB before gzip and 1,848.30 kB after. Vite flagged the chunk size and pnpm skipped the esbuild install script. Both browser runs completed without console errors.
+
+```text
+pnpm test
+ℹ tests 27
+ℹ pass 27
+ℹ fail 0
+pnpm valley
+E  Open · Orchard
+E  Open · Workshop
+E  Open sluice
+E  Open · Mill
+E  Read field journal
+E  Open · Observatory
+overlook {
+  x: 3.0118865966796875,
+  y: 11.014919853210449,
+  z: -40.995853424072266
+}
+pnpm smoke
+Browser checks passed
+```
+
+The ford is the intended crossing. Deeper water recovers to a checkpoint. The wheel has a fixed collision envelope with a simulated shaft and blade animation. The cage is scenery pending Prompt 03. Loose river debris, chimes, distant canopy fruit and cart wheels are decorative. Checkpoints and journal state last for the current session. Desktop Chrome was tested. Safari, touch, long sessions and subjective handling remain unverified.
+
+Independent checks reproduced under-counted corner fruit, release blocked by a berry and displaced stones escaping the chamber effect. Basket-local bounds, per-part clearance and bench recovery are covered by regression tests.
+
+## Earlier court checks · c0ed820
 
 ## Reproduce
 
