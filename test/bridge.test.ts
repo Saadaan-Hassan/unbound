@@ -121,3 +121,24 @@ test("three separately lightened blocks support a crossing without the beam", ()
   run(10, "recover");
   assert.equal(bridge.snapshot().stones, 0, game.hands.prompt);
 });
+
+test("a prop on the landing blocks seating without consuming the active transfer", () => {
+  const { game, bridge, move, run, take } = crossing();
+  const beam = take("bridge-beam", 11.9);
+  move("x", 0);
+  move("z", 4.25);
+  move("x", sockets[0].x);
+  assert.equal(bridge.preview?.fit, "ready");
+  const obstacle = game.props.find((p) => p.id === "crate-mill")!;
+  obstacle.body.setTranslation(new V(sockets[0].x, 0.56, -3.2), true);
+  game.world.step();
+  run(1, "interact");
+  assert.equal(bridge.preview?.fit, "blocked");
+  assert.equal(bridge.snapshot().beam, false);
+  assert.equal(game.hands.held?.id, beam.id);
+  assert.equal(beam.mass, 20);
+  game.hands.releaseLost(obstacle);
+  run(24);
+  run(1, "interact");
+  assert.ok(bridge.snapshot().beam && beam.body.isFixed());
+});
