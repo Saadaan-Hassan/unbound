@@ -1,6 +1,8 @@
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V } from "three";
 import { Court, dt, identity, layer, up, vec } from "./physics";
+import { Mill } from "./mill";
+import { Bridge } from "./bridge";
 import { Weight } from "./weight";
 import { Hands } from "./hands";
 import type { Motion } from "./types";
@@ -22,6 +24,9 @@ export class Game extends Court {
   );
   controller = this.world.createCharacterController(0.015);
   hands = new Hands(this, this.capsule);
+  readonly loose = [...this.props];
+  bridge?: Bridge;
+  mill?: Mill;
   weight: Weight;
   velocity = new V();
   grounded = false;
@@ -37,6 +42,10 @@ export class Game extends Court {
   constructor(valley = false) {
     super(valley);
     if (this.valley) this.body.setTranslation(this.valley.spawn, true);
+    if (valley) {
+      this.bridge = new Bridge(this);
+      this.mill = new Mill(this);
+    }
     this.weight = new Weight(this);
     const c = this.controller;
     c.enableAutostep(0.31, 0.12, false);
@@ -138,11 +147,19 @@ export class Game extends Court {
       .clone()
       .multiplyScalar(Math.cos(input.pitch))
       .addScaledVector(up, -Math.sin(input.pitch));
-    const use = input.take("interact");
+    let use = input.take("interact");
+    if (input.take("recover") && this.valley) {
+      if (this.bridge?.nearby) this.bridge.reset();
+      else if (this.mill?.nearby) this.mill.reset();
+      else this.hands.warn("Move closer to the crossing or a pressure plate");
+      use = false;
+    }
     this.weight.update(input, this.eye, look);
     this.hands.focus = this.hands.held
       ? undefined
       : this.hands.target(this.eye, look);
+    if (this.bridge?.update(input, use)) use = false;
+    if (this.mill?.update(input, use)) use = false;
     const free = !this.hands.held && !this.hands.focus;
     this.valley?.update(
       this.eye,
@@ -151,7 +168,12 @@ export class Game extends Court {
       this.hands.held?.body,
       free,
       use,
-      () => this.props.forEach((p) => this.hands.releaseLost(p)),
+      () => {
+        this.weight.reset();
+        this.loose.forEach((p) => this.hands.releaseLost(p));
+        this.bridge?.reset();
+        this.mill?.reset(true);
+      },
       (s) => this.hands.warn(s),
     );
     this.hands.update(
@@ -221,22 +243,32 @@ export class Game extends Court {
       ride &&
       Math.abs(pos.x - deckPos.x) < 1.46 &&
       Math.abs(pos.z - deckPos.z) < 1.46;
-    const flat = this.valley
-      ? feet.y < 0.025 &&
-        feet.y >= 0 &&
-        ((z > 4.5 && z < 27.5) || (z < -4.5 && z > -26.5))
-      : supported || (feet.y < 0.025 && feet.y >= 0);
-    const support = supported
-      ? this.deck
-      : this.solids.get(this.valley ? "terrain" : "grass");
+    const rideMill = this.mill?.ride;
+    const flat =
+      !!rideMill ||
+      (this.valley
+        ? feet.y < 0.025 &&
+          feet.y >= 0 &&
+          ((z > 4.5 && z < 27.5) || (z < -4.5 && z > -26.5))
+        : supported || (feet.y < 0.025 && feet.y >= 0));
+    const support =
+      rideMill?.collider ??
+      (supported
+        ? this.deck
+        : this.solids.get(this.valley ? "terrain" : "grass"));
     const resting = flat && delta.y <= 0 && !this.climb;
-    if (resting) delta.y = (supported ? 0.255 : 0.015) - feet.y;
+    if (resting)
+      delta.y =
+        (rideMill ? rideMill.top + 0.015 : supported ? 0.255 : 0.015) - feet.y;
     c.computeColliderMovement(
       this.capsule,
       delta,
       undefined,
       layer.player,
-      (collider) => !flat || collider !== support,
+      (collider) =>
+        !flat ||
+        (collider !== support &&
+          (!rideMill || collider !== this.solids.get("terrain"))),
     );
     const moved = vec(c.computedMovement());
     const next = pos.add(moved);

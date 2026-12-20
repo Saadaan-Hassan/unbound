@@ -3,6 +3,8 @@ import * as T from "three";
 import { Input } from "./input";
 import { weightArt } from "./weightArt";
 import { Game } from "./game";
+import { BridgeArt } from "./bridgeArt";
+import { valleySurfaces } from "./valleyMaterials";
 import { buildValley } from "./valleyArt";
 import { cargoArt } from "./cargoArt";
 import { blocks } from "./court";
@@ -30,7 +32,11 @@ async function start() {
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
   }
-  const draw = valley ? buildValley(scene, valley) : undefined;
+  const surfaces = valley ? valleySurfaces() : undefined;
+  const bridgeArt =
+    g.bridge && surfaces ? new BridgeArt(g.bridge, scene, surfaces) : undefined;
+  const draw =
+    valley && surfaces ? buildValley(scene, valley, surfaces) : undefined;
   if (valley) {
     input.pitch = 0.19;
     document
@@ -54,7 +60,7 @@ async function start() {
   const art = makeArt(scene, valley ? [] : blocks);
   const objects = [
     { body: g.platform, node: art.platform },
-    ...g.props.map((p) => ({
+    ...g.loose.map((p) => ({
       body: p.body,
       node: valley ? cargoArt(scene, p) : art.prop(p.material),
     })),
@@ -93,6 +99,8 @@ async function start() {
             stones: valley.rocks.map(({ body }) => body.translation()),
             clutch: valley.clutch,
           },
+          mill: g.mill?.snapshot(),
+          bridge: g.bridge?.snapshot(),
           weight: {
             target: g.weight.target?.id,
             source: g.weight.source?.id,
@@ -213,6 +221,7 @@ async function start() {
     reticle.style.top = 50 - point.y * 50 + "%";
     reticle.style.left = 50 + point.x * 50 + "%";
     draw?.((g.tick + alpha) * dt);
+    bridgeArt?.update(input.reduced ? 1 : elapsed);
     if (import.meta.env.DEV && !hud.hidden) {
       const p = g.hands.held ?? g.hands.focus;
       hud.textContent = [
@@ -240,8 +249,17 @@ async function start() {
         .filter(Boolean)
         .join("\n");
     }
-    feedback(input.reduced);
-    input.prompt(g.hands.prompt);
+
+    const placing =
+      g.bridge?.preview &&
+      g.bridge.preview.fit !== "align" &&
+      g.hands.timer <= 0;
+    feedback(
+      input.reduced,
+      placing ? "" : g.bridge?.hint || g.mill?.hint,
+      g.bridge?.snaps,
+    );
+    input.prompt(placing ? g.bridge!.hint : g.hands.prompt);
     renderer.render(scene, camera);
     redrawPausedFrame = false;
   });

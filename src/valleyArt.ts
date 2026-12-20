@@ -7,8 +7,11 @@ import { fixtures } from "./terrain";
 import { controls, type Valley } from "./valley";
 import type { XYZ } from "./types";
 
-export function buildValley(scene: T.Scene, v: Valley) {
-  const surfaces = valleySurfaces();
+export function buildValley(
+  scene: T.Scene,
+  v: Valley,
+  surfaces: ReturnType<typeof valleySurfaces>,
+) {
   const river = landscape(scene, surfaces);
   architecture(scene);
   // Decorative bucket shares the well collider. Loading never gates gameplay.
