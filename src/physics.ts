@@ -94,7 +94,7 @@ export class Court {
       home,
       min: 5,
       max: 150,
-      carryable: !rock,
+      carryable: true,
       material: rock ? "rock" : "oak",
     });
   }

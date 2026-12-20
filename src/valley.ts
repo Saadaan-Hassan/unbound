@@ -95,8 +95,6 @@ export class Valley {
       }
     }
     this.prompt = "";
-    if (Math.abs(eye.x) < 2.3 && eye.z > 2.5 && eye.z < 6 && look.z < -0.3)
-      this.prompt = "Broken span · Follow the bank east to the ford";
     let key: Control | undefined;
     let door: (typeof this.doors)[number] | undefined;
     if (available) {

@@ -12,6 +12,10 @@ const bindings: Record<string, string> = {
   Mouse0: "toss",
   KeyX: "rotate",
   KeyV: "lower",
+  KeyB: "recover",
+  KeyQ: "mark",
+  KeyF: "confirm",
+  KeyR: "cancel",
   Escape: "pause",
   ...(import.meta.env.DEV
     ? { Backquote: "reset", KeyH: "hud", F2: "court" }
@@ -19,9 +23,6 @@ const bindings: Record<string, string> = {
 };
 // Reserved by the gameplay contract. No action emitted until a power exists.
 export const reserved = {
-  KeyQ: "mark",
-  KeyF: "confirm",
-  KeyR: "cancel",
   Digit1: "slot1",
   Digit2: "slot2",
   Digit3: "slot3",

@@ -2,7 +2,10 @@ import R from "@dimforge/rapier3d-compat";
 import { layer } from "./physics";
 import type { Interactable, XYZ } from "./types";
 
-type Kind = NonNullable<Interactable["kind"]>;
+type Kind = Exclude<
+  NonNullable<Interactable["kind"]>,
+  "beam" | "stone" | "iron"
+>;
 const sizes: Record<Kind, XYZ> = {
   cart: [0.89, 0.6, 1.1],
   crate: [0.35, 0.35, 0.35],

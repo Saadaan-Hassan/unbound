@@ -29,6 +29,8 @@
       >UNBOUND
     </div>
     <div id="reticle"></div>
+    <div id="balance" hidden></div>
+    <div id="area" hidden></div>
     <output id="hint" hidden></output>
     <div id="guide">
       <span id="intro"
@@ -50,6 +52,10 @@
         <dd>E · LMB</dd>
         <dt>Rotate · lower to place</dt>
         <dd>X or wheel · hold V</dd>
+        <dt>Mark source · transfer · restore</dt>
+        <dd>Q · F · R</dd>
+        <dt id="recover-label">Return nearby puzzle pieces</dt>
+        <dd id="recover-key">B</dd>
         <dt>Pause / release mouse</dt>
         <dd>Esc</dd>
         <dt class="dev" hidden>Restart · Court switch · Readings</dt>
@@ -74,6 +80,7 @@
       ></label>
       <label>Invert vertical look<input type="checkbox" id="invert" /></label>
       <label>Reduce motion<input type="checkbox" id="reduced" /></label>
+      <label>Sound effects<input type="checkbox" id="sound" checked /></label>
       <button id="resume" autofocus>Resume</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>

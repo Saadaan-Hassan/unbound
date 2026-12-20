@@ -121,13 +121,6 @@ export function buildValley(scene: T.Scene, v: Valley) {
           ],
           stone,
         );
-    } else if (id === "cage") {
-      for (const s of [-1, 1]) {
-        fixed(slate, [1.65, 0.16, 1.65], [x, y + s * 1.11, z]);
-        for (let j = -2; j <= 2; j++)
-          fixed(copper, [0.068, 2.25, 0.07], [x + j * 0.36, y, z + s * 0.75]);
-      }
-      fixed(0x666156, [0.75, 0.95, 0.75], [x, y, z], stone);
     } else if (id === "tools" || id === "bench") {
       const c = id === "bench" ? 0x927b63 : timber;
       fixed(
