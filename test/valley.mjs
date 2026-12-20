@@ -80,7 +80,8 @@ try {
   await z(11);
   await x(18);
   await z(27.65);
-  await x(32);
+  // Approach the door from the west side of the opening, clear of the lamp switch.
+  await x(31.35);
   await z(26);
   await shot("village");
   await z(24);

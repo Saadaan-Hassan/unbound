@@ -138,8 +138,8 @@ function soil(scene: T.Scene, material: T.MeshStandardMaterial) {
       0.4 + variation,
     );
     const road =
-      1 - T.MathUtils.smoothstep(0.65, 2.22, path(x, z) + variation * 0.9);
-    const bank = 1 - T.MathUtils.smoothstep(3.9, 5.15, Math.abs(z));
+      1 - T.MathUtils.smoothstep(path(x, z) + variation * 0.9, 0.65, 2.22);
+    const bank = 1 - T.MathUtils.smoothstep(Math.abs(z), 3.9, 5.15);
     trackBlend.push(Math.max(road, bank * 0.96));
     tint.lerp(new T.Color(0xc8b694), road * 0.7);
     tint.lerp(new T.Color(0x728277), bank * 0.48);
