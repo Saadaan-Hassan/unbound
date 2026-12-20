@@ -22,7 +22,28 @@ async function ride(id) {
   await x(-20);
   await z(-19.1);
   await shot(id + "-below");
-  await press("e", 185);
+  if (id === "basket") {
+    // Start at the lever, then sidestep beneath the projecting lookout.
+    await press("e", 4);
+    await key.down("c");
+    await key.down("d");
+    await page.waitForFunction(() => window.court.feet.x >= -18.93, null, {
+      timeout: 3000,
+    });
+    await key.up("d");
+    await wait(8);
+    await key.up("c");
+    await wait(90);
+    const paused = await state();
+    assert.ok(
+      paused.mill.blocked &&
+        paused.grounded &&
+        paused.feet.y >= paused.mill.lift,
+    );
+    await shot("lift-clearance");
+    await x(-20);
+    await wait(105);
+  } else await press("e", 185);
   const up = await state();
   assert.ok(up.feet.y > 4.4 && up.mill.lift === 4.5 && up.grounded);
   await x(-17);
