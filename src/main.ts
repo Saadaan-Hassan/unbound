@@ -1,6 +1,7 @@
 import R from "@dimforge/rapier3d-compat";
 import * as T from "three";
 import { Input } from "./input";
+import { weightArt } from "./weightArt";
 import { Game } from "./game";
 import { buildValley } from "./valleyArt";
 import { cargoArt } from "./cargoArt";
@@ -20,6 +21,11 @@ async function start() {
   const input = new Input(canvas),
     g = new Game(!(import.meta.env.DEV && location.search === "?court"));
   const valley = g.valley;
+  const feedback = weightArt(scene, g);
+  if (!valley) {
+    document.getElementById("recover-label")!.hidden = true;
+    document.getElementById("recover-key")!.hidden = true;
+  }
   if (valley) {
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
@@ -86,6 +92,12 @@ async function start() {
             lab: valley.lab,
             stones: valley.rocks.map(({ body }) => body.translation()),
             clutch: valley.clutch,
+          },
+          weight: {
+            target: g.weight.target?.id,
+            source: g.weight.source?.id,
+            receiver: g.weight.receiver?.id,
+            preview: g.weight.preview,
           },
           tick: g.tick,
           feet: g.feet,
@@ -193,7 +205,11 @@ async function start() {
     camera.fov = input.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    const point = aimPoint.project(camera);
+    // Shoulder parallax matters when selecting a receiver across the room.
+    const target = g.weight.target;
+    const point = target
+      ? vec(target.body.translation()).project(camera)
+      : aimPoint.project(camera);
     reticle.style.top = 50 - point.y * 50 + "%";
     reticle.style.left = 50 + point.x * 50 + "%";
     draw?.((g.tick + alpha) * dt);
@@ -224,6 +240,7 @@ async function start() {
         .filter(Boolean)
         .join("\n");
     }
+    feedback(input.reduced);
     input.prompt(g.hands.prompt);
     renderer.render(scene, camera);
     redrawPausedFrame = false;

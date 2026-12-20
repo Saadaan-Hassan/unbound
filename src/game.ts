@@ -1,6 +1,7 @@
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V } from "three";
 import { Court, dt, identity, layer, up, vec } from "./physics";
+import { Weight } from "./weight";
 import { Hands } from "./hands";
 import type { Motion } from "./types";
 
@@ -21,6 +22,7 @@ export class Game extends Court {
   );
   controller = this.world.createCharacterController(0.015);
   hands = new Hands(this, this.capsule);
+  weight: Weight;
   velocity = new V();
   grounded = false;
   crouched = false;
@@ -35,6 +37,7 @@ export class Game extends Court {
   constructor(valley = false) {
     super(valley);
     if (this.valley) this.body.setTranslation(this.valley.spawn, true);
+    this.weight = new Weight(this);
     const c = this.controller;
     c.enableAutostep(0.31, 0.12, false);
     c.enableSnapToGround(0.28);
@@ -136,6 +139,7 @@ export class Game extends Court {
       .multiplyScalar(Math.cos(input.pitch))
       .addScaledVector(up, -Math.sin(input.pitch));
     const use = input.take("interact");
+    this.weight.update(input, this.eye, look);
     this.hands.focus = this.hands.held
       ? undefined
       : this.hands.target(this.eye, look);
