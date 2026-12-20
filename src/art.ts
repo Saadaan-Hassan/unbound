@@ -204,50 +204,229 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
   scene.add(hero);
   const hips = new T.Group();
   hero.add(hips);
+  const coat = 0x556455;
+  const folds = 0x47584d;
+  const trousers = 0x4b4940;
+  const leather = 0x523a28;
+  const scarf = 0x914532;
+  const skin = 0xb68467;
+  const hair = 0x262318;
+  const ellipsoid = (x: number, y: number, z: number) =>
+    new T.SphereGeometry(1, 12, 9).scale(x, y, z);
+  // Each profile is authored from the lowest garment ring to the highest.
+  const garment = (profile: [number, number][], depth: number) =>
+    new T.LatheGeometry(
+      profile.map(([radius, y]) => new T.Vector2(radius, y)),
+      14,
+    ).scale(1, 1, depth);
   const torso = part(hips);
-  torso.box(blue, [0.42, 0.56, 0.31], [0, 0.24, 0], 0.075);
-  torso.box(wood, [0.44, 0.083, 0.326], [0, 0.11, 0], 0.033);
-  torso.box(brass, [0.092, 0.08, 0.04], [0, 0.11, -0.157], 0.01);
-  torso.box(red, [0.49, 0.18, 0.37], [0, 0.505, 0], 0.075);
-  torso.box(0xf56d35, [0.4, 0.104, 0.36], [0, 0.582, 0], 0.046);
-  torso.box(
-    red,
-    [0.126, 0.39, 0.036],
-    [0.139, 0.375, 0.195],
-    0.018,
-    0,
-    0,
-    0.17,
+  torso.add(
+    garment(
+      [
+        [0, -0.11],
+        [0.181, -0.109],
+        [0.173, 0.04],
+        [0.161, 0.19],
+        [0.198, 0.37],
+        [0.212, 0.45],
+        [0.187, 0.51],
+        [0.103, 0.54],
+        [0, 0.54],
+      ],
+      0.66,
+    ),
+    coat,
+    [0, 0, 0],
   );
-  torso.box(wood, [0.25, 0.26, 0.125], [-0.046, 0.279, 0.205], 0.036);
-  torso.box(0xac6440, [0.26, 0.12, 0.132], [-0.046, 0.35, 0.215], 0.025);
-  torso.box(brass, [0.048, 0.047, 0.035], [-0.046, 0.313, 0.28], 0.008);
-  torso.finish();
-  const head = part(torso.root, 0, 0.593);
-  head.box(0xbf7d57, [0.289, 0.287, 0.267], [0, 0.126, -0.019], 0.076);
-  head.box(dark, [0.32, 0.31, 0.236], [0, 0.19, 0.052], 0.086);
-  head.box(dark, [0.332, 0.154, 0.322], [0, 0.264, -0.022], 0.055, 0, 0, 0.12);
-  head.box(dark, [0.135, 0.127, 0.125], [0, 0.266, 0.171], 0.048);
+  torso.add(
+    garment(
+      [
+        [0.173, 0.04],
+        [0.173, 0.074],
+      ],
+      0.69,
+    ),
+    leather,
+    [0, 0, 0],
+  );
+  torso.box(0x91816c, [0.055, 0.034, 0.022], [0, 0.053, -0.127], 0.006);
+  torso.add(ellipsoid(0.091, 0.07, 0.088), scarf, [0, 0.526, 0]);
+  torso.add(ellipsoid(0.115, 0.094, 0.071), folds, [0, 0.445, 0.112], 0.32);
+  torso.box(
+    scarf,
+    [0.076, 0.26, 0.023],
+    [0.092, 0.39, 0.133],
+    0.018,
+    -0.08,
+    0,
+    0.21,
+  );
+  torso.box(
+    leather,
+    [0.198, 0.235, 0.122],
+    [-0.06, 0.246, 0.165],
+    0.045,
+    0.02,
+    0,
+    -0.1,
+  );
+  torso.box(
+    0x7e5c3c,
+    [0.209, 0.112, 0.14],
+    [-0.06, 0.326, 0.17],
+    0.03,
+    0,
+    0,
+    -0.1,
+  );
+  torso.box(0x9c8460, [0.038, 0.043, 0.02], [-0.058, 0.284, 0.24], 0.006);
+  torso.box(
+    0x654f38,
+    [0.04, 0.415, 0.028],
+    [0.055, 0.3, 0.116],
+    0.012,
+    -0.03,
+    0,
+    -0.29,
+  );
   for (const s of [-1, 1]) {
-    head.box(dark, [0.033, 0.05, 0.02], [s * 0.068, 0.123, -0.153], 0.01);
-    head.box(brass, [0.029, 0.056, 0.04], [s * 0.157, 0.071, -0.024], 0.012);
+    torso.box(
+      folds,
+      [0.107, 0.16, 0.052],
+      [s * 0.094, -0.005, -0.098],
+      0.022,
+      0,
+      0,
+      -s * 0.13,
+    );
+    torso.box(
+      0x768170,
+      [0.109, 0.039, 0.055],
+      [s * 0.094, 0.05, -0.103],
+      0.01,
+      0,
+      0,
+      -s * 0.13,
+    );
+  }
+  torso.finish();
+
+  const head = part(torso.root, 0, 0.571);
+  head.add(ellipsoid(0.053, 0.066, 0.055), skin, [0, 0.002, -0.003]);
+  head.add(ellipsoid(0.089, 0.115, 0.096), skin, [0, 0.103, -0.013]);
+  head.add(ellipsoid(0.085, 0.06, 0.096), hair, [0, 0.174, 0.003], -0.16);
+  head.add(ellipsoid(0.087, 0.055, 0.042), hair, [0, 0.116, 0.064]);
+  head.add(ellipsoid(0.024, 0.031, 0.018), skin, [0, 0.101, -0.104], 0.17);
+  for (const s of [-1, 1]) {
+    head.add(ellipsoid(0.016, 0.029, 0.021), skin, [s * 0.083, 0.097, 0.003]);
+    head.add(ellipsoid(0.012, 0.007, 0.007), hair, [s * 0.039, 0.133, -0.099]);
   }
   head.finish();
+
   const limbs = [-1, 1].map((s) => {
-    const arm = part(torso.root, s * 0.255, 0.464);
-    arm.box(blue, [0.14, 0.334, 0.174], [0, -0.131, 0], 0.06);
-    arm.box(ivory, [0.146, 0.03, 0.177], [0, -0.22, 0], 0.012);
-    const elbow = part(arm.finish(), 0, -0.274);
-    elbow.box(wood, [0.127, 0.271, 0.14], [0, -0.119, 0], 0.033);
-    elbow.box(dark, [0.133, 0.164, 0.146], [0, -0.296, 0], 0.04);
+    const arm = part(torso.root, s * 0.195, 0.446);
+    arm.add(
+      garment(
+        [
+          [0, -0.308],
+          [0.059, -0.307],
+          [0.066, -0.19],
+          [0.081, -0.061],
+          [0.079, 0.028],
+          [0.041, 0.055],
+          [0, 0.055],
+        ],
+        0.87,
+      ),
+      coat,
+      [s * 0.016, 0, 0],
+      0,
+      0,
+      s * 0.09,
+    );
+    const elbow = part(arm.finish(), s * 0.02, -0.269);
+    elbow.add(
+      garment(
+        [
+          [0, -0.27],
+          [0.045, -0.269],
+          [0.052, -0.18],
+          [0.059, -0.052],
+          [0.059, 0.036],
+          [0, 0.059],
+        ],
+        0.85,
+      ),
+      folds,
+      [0, 0, 0],
+    );
+    elbow.add(
+      garment(
+        [
+          [0.045, -0.253],
+          [0.049, -0.212],
+        ],
+        0.9,
+      ),
+      coat,
+      [0, 0, 0],
+    );
+    elbow.add(
+      ellipsoid(0.041, 0.075, 0.033),
+      leather,
+      [0, -0.293, -0.008],
+      -0.12,
+    );
     elbow.finish();
-    const thigh = part(hips, s * 0.111);
-    thigh.box(0x343746, [0.182, 0.446, 0.213], [0, -0.16, 0], 0.061);
-    const knee = part(thigh.finish(), 0, -0.36);
-    knee.box(wood, [0.154, 0.368, 0.165], [0, -0.173, 0], 0.041);
-    knee.box(0xac6440, [0.166, 0.076, 0.18], [0, -0.109, 0], 0.022);
-    const boot = part(knee.finish(), 0, -0.35);
-    boot.box(dark, [0.166, 0.141, 0.285], [0, -0.028, -0.051], 0.035);
+    const thigh = part(hips, s * 0.087);
+    thigh.add(
+      garment(
+        [
+          [0, -0.454],
+          [0.061, -0.453],
+          [0.068, -0.33],
+          [0.079, -0.19],
+          [0.093, -0.038],
+          [0.079, 0.087],
+          [0, 0.087],
+        ],
+        0.95,
+      ),
+      trousers,
+      [0, 0, 0],
+    );
+    const knee = part(thigh.finish(), 0, -0.414);
+    knee.add(
+      garment(
+        [
+          [0, -0.392],
+          [0.05, -0.391],
+          [0.053, -0.25],
+          [0.063, -0.106],
+          [0.065, 0.015],
+          [0, 0.04],
+        ],
+        0.92,
+      ),
+      trousers,
+      [0, 0, 0],
+    );
+    knee.add(
+      garment(
+        [
+          [0.053, -0.379],
+          [0.054, -0.26],
+          [0.059, -0.247],
+        ],
+        0.88,
+      ),
+      leather,
+      [0, 0, 0],
+    );
+    const boot = part(knee.finish(), 0, -0.376);
+    boot.box(leather, [0.117, 0.104, 0.24], [0, -0.015, -0.048], 0.037);
+    boot.box(0x2c2a25, [0.122, 0.028, 0.239], [0, -0.066, -0.05], 0.011);
+    boot.box(0x897253, [0.083, 0.013, 0.051], [0, 0.034, -0.059], 0.005);
     boot.finish();
     return {
       s,
@@ -270,7 +449,7 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
     const low = motion === "crouch",
       run = motion === "run",
       air = motion === "jump" || motion === "fall";
-    const stride = run ? 0.82 : low ? 0.39 : 0.61;
+    const stride = run ? 0.74 : low ? 0.37 : 0.55;
     phase += (dt * speed * Math.PI) / (2 * stride);
     clock += dt;
     const weight = air ? 0 : Math.min(1, speed / 2);
@@ -281,8 +460,11 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
       : Math.sin(clock * 3) * 0.006 -
         Math.abs(Math.sin(phase)) * 0.038 * weight;
     hips.position.y = low
-      ? 0.418
-      : blend(hips.position.y || 0.81, (motion === "land" ? 0.71 : 0.81) + bob);
+      ? 0.478
+      : blend(
+          hips.position.y || 0.873,
+          (motion === "land" ? 0.778 : 0.873) + bob,
+        );
     torso.root.rotation.x = low
       ? -0.754
       : blend(torso.root.rotation.x, run ? -0.23 : -0.064 * weight);

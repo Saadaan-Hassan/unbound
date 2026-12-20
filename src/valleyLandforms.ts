@@ -16,8 +16,8 @@ export function pineCrown(seed: number) {
     const colour = dark.clone().lerp(light, exposure);
     for (let i = 0; i < 3; i++) colours.push(colour.r, colour.g, colour.b);
   }
-  for (let i = 0; i < 44; i++) {
-    const t = i / 44;
+  for (let i = 0; i < 52; i++) {
+    const t = i / 52;
     const y = 0.23 + t * 0.76;
     const angle = (i + seed) * 2.399963;
     const length = (1 - t) ** 0.9 * (0.155 + 0.048 * Math.sin(i * 11 + seed));
@@ -38,6 +38,16 @@ export function pineCrown(seed: number) {
     triangle(crest, tip, right, 0.68);
     triangle(base, tip, left, 0.25);
     triangle(base, right, tip, 0.34);
+    const leftTwig = base
+      .clone()
+      .lerp(tip, 0.8)
+      .addScaledVector(side, length * 0.29);
+    const rightTwig = base
+      .clone()
+      .lerp(tip, 0.43)
+      .addScaledVector(side, -length * 0.39);
+    triangle(left, crest, leftTwig, 0.71);
+    triangle(right, rightTwig, crest, 0.55);
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));

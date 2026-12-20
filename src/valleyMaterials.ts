@@ -54,7 +54,9 @@ function meadowMaterial(meadow: Surface, track: Surface) {
       "diffuseColor *= sampledDiffuseColor;",
       `vec4 gravel = texture2D(trackColor, vMapUv * 0.79);
        float wear = smoothstep(0.08, 0.82, vTrackBlend + (gravel.g - 0.45) * 0.17);
-       diffuseColor *= mix(sampledDiffuseColor, gravel, wear);`,
+       float grassLuma = dot(sampledDiffuseColor.rgb, vec3(.22,.68,.10));
+       vec3 green = grassLuma * vec3(.86,1.27,.71) + vec3(.022,.054,.018);
+       diffuseColor *= vec4(mix(green, gravel.rgb, wear), sampledDiffuseColor.a);`,
     );
     const blendNormal = T.ShaderChunk.normal_fragment_maps.replace(
       "mapN.xy *= normalScale;",
