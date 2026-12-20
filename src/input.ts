@@ -31,7 +31,7 @@ const input = (id: string) => el(id) as HTMLInputElement;
 
 export class Input {
   yaw = 0;
-  pitch = 0.22;
+  pitch = 0.39;
   fov = 64;
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   paused = false;
