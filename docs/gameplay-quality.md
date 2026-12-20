@@ -27,12 +27,15 @@ pnpm build
 pnpm playtest
 ```
 
-`pnpm playtest` launches a private loopback Vite server on a free port and closes it when done. It runs three Chrome checks sequentially, saving logs, screenshots and a summary under a fresh ignored `artifacts/playtest/run-*` directory. Launch and engine errors fail the relevant case. If it fails, read the case log and last screenshot before changing code.
+`pnpm playtest` launches a private loopback Vite server on a free port and closes it when done. It runs six Chrome checks sequentially, saving logs, screenshots and a summary under a fresh ignored `artifacts/playtest/run-*` directory. Launch and engine errors fail the relevant case. If it fails, read the case log and last screenshot before changing code.
 
-For a focused replay, use the regular development server on port 5178 and run `pnpm smoke`, `pnpm valley` or `node test/responsiveness.mjs`. Override `UNBOUND_URL` for a different local server and `UNBOUND_EVIDENCE` for a separate artifact directory. Compare matched runs on the same browser, hardware, viewport and route with minimal background load. Keep checked-in evidence separate from generated runs. For the previous revision, use a detached checkout of `77d62a4` and run the current probe against its loopback server.
+For a focused replay, use the regular development server on port 5178 and run `pnpm smoke`, `pnpm valley` or `node test/responsiveness.mjs`. Prompt 03 adds `node test/ridge.mjs`, `node test/bridge.mjs` and `node test/transfer.mjs`. Override `UNBOUND_URL` for a different local server and `UNBOUND_EVIDENCE` for a separate artifact directory. Compare matched runs on the same browser, hardware, viewport and route with minimal background load. Keep checked-in evidence separate from generated runs. For the previous revision, use a detached checkout of `77d62a4` and run the current probe against its loopback server.
 
 | Check | Evidence |
 | --- | --- |
+| Weight Transfer | The ridge test pushes a weighted crate onto the free-play plate, restores its mass and resets. The transfer route starts in the court with heavy pickup rejection, transfer, transport, release and restoration. |
+| Crossing | The bridge route tests misalignment, seating, full traversal on both routes, refusal to reset underfoot and safe recovery on the bank. |
+| Mill | The transfer route enters via the ford, loads the basket, rides to the lookout, descends, resets and repeats with the two smaller weights. |
 | Movement and camera | Court route walks and jumps, drag-looks and acquires pointer lock. It drives into a rear wall and checks body and camera positions. Fixed-step tests cover sprint speed, normalized diagonal input, slopes, step-up, mantle, crouch and moving platform support. |
 | Rigid bodies and collision | Court carries, rotates, releases and tosses a crate through real input. Fixtures cover blocked release, wall occlusion, heavy-object rejection, loaded basket, crate stacks, cart pushes and home recovery. |
 | Input and responsiveness | Court exercises tab switching, pause/resume, held-key clearing and rapid key presses. The ridge probe times the first observed motion after a real key event. |

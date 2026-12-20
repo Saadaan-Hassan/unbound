@@ -26,3 +26,7 @@ The note about downloaded textures applies to the court. The valley loads local 
 | Rock Face 04 | Dimitrios Savva, [Poly Haven](https://polyhaven.com/a/rock_face_04) | CC0 | public/valley/stone.webp and stone.normal.webp |
 
 The eight maps were converted to WebP from 1K source JPEGs. The albedo maps are 512 px and the OpenGL tangent-space normals are 256 px. Total encoded size is 321,298 bytes. [Poly Haven asset license](https://polyhaven.com/license).
+
+## Prompt 03
+
+UNBOUND original procedural models and material arrangements in `src/bridgeArt.ts` and `src/millArt.ts` reuse the valley stone and wood maps above. The tether, markers and synthesized Web Audio cues in `src/weightArt.ts` use no external files. No new runtime dependencies.

@@ -1,6 +1,6 @@
 # Production ledger · main
 
-Tested gameplay revision 36352c4. The Silent Valley is the default level. Work stops at Prompt 02. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
+The Silent Valley is the default level. Prompt 03 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
 
 | Scope | Status | Evidence |
 | --- | --- | --- |
@@ -13,7 +13,10 @@ Tested gameplay revision 36352c4. The Silent Valley is the default level. Work s
 | 02 · props and recovery | verified | 13 additional physics tests including harvesting, corner fruit, loaded basket release, cart push, crate stack, log carry, door reversal, deep water, stone recovery and bench reset. |
 | 02 · mechanisms | verified | Keyboard playthrough opened the sluice and read the journal. Fixed-step fixtures checked clutch isolation, two-way suspension, lights and the side rail. |
 | 02 · development and production | verified | F2 switched levels. H reported the held weight at 21 kg. Production ignored ?court, omitted window.court, served bucket.glb and supported weight pickup. |
-| 03 onward | not started | Awaiting player review. |
+| 03 · Weight Transfer | verified | Physical mass and inertia, 30 restore cycles, rejected targets, lost objects, ledge release, independent ridge plate and carry in Chrome. |
+| 03 · Broken Crossing | verified | Both routes crossed with keyboard and mouse, including reset. Fixed-step tests also cover an occupied landing. |
+| 03 · Mill | verified | 72 kg basket and two 22 kg weights powered separate rides. Verified ascent clearance and descent recovery. |
+| 04 onward | not started | Awaiting player review. |
 
 ## Valley verification
 
@@ -94,3 +97,14 @@ Production build and 27 physics tests passed. The full Chrome valley route compl
 ## Gameplay quality pipeline before Prompt 03
 
 The [audit and playtest workflow](gameplay-quality.md) records the Prompt 00–02.5 baseline, project skill selection, before/after evidence and limits. One repair pass kept the viewport visible on paused resize and resolved the workshop door and lamp target by view alignment. The final build passed 28 physics tests and all three Chrome routes in `pnpm playtest`. The loopback runner stores separate screenshots, metrics and logs under `artifacts/playtest`.
+
+## Prompt 03 · Weight Transfer verification
+
+Gameplay revision `da1e46d`. [Controls and route guide](gameplay-contract.md#weight-transfer) · [Implementation](architecture.md#prompt-03--weight-transfer).
+
+- `pnpm test` passed 46/46. `pnpm build` passed with the existing large bundle warning (1,860.58 kB gzip JS). A Chrome production preview opened the valley even with `?court`, walked downhill to the crossing and paused. The development snapshot was absent.
+- On macOS arm64 with Chrome 159 at 1056 × 640, the five-route pipeline in `artifacts/playtest/run-GrnoNc` passed responsiveness, court, bridge, transfer and valley. The walk sampled 172 frame intervals with 16.7 ms median, 16.8 ms p95 and a 166.7 ms maximum. This short run does not establish sustained frame rate.
+- The new sixth route ran separately with `node test/ridge.mjs`. [Pushing a 72 kg crate](evidence/weight-transfer/ridge-load.jpg) depressed the ridge plate. R restored 12 kg and disengaged it. B returned the crate. The regression suite verifies a local B reset leaves unrelated transfers intact.
+- [Beam alignment](evidence/weight-transfer/bridge-beam-ready.jpg), [walk across the seated beam](evidence/weight-transfer/bridge-beam-crossing.jpg) and [crossing on three blocks](evidence/weight-transfer/bridge-stone-crossing.jpg) used normal inputs from spawn. Misalignment, reset while standing on the crossing and recovery from the bank were checked. A separate fixture put a crate in the landing path and verified that placement only succeeded after removal.
+- The review found the rising lift could pass through a rider under the adjacent deck. After adding a capsule sweep, `node test/transfer.mjs` repeated both solutions in `artifacts/playtest/final03`. The [basket transfer](evidence/weight-transfer/mill-stone-preview.jpg) loaded 72 kg. The lift [paused at 2.38 m](evidence/weight-transfer/lift-clearance.jpg), with the rider supported at 2.397 m. Stepping inward resumed travel. After descent and reset, one 22 kg weight left the plate inactive and two supplied 44 kg. Both runs reached the [4.5 m lookout](evidence/weight-transfer/weights-lookout.jpg) and returned to ground.
+- Limitations include one active pair, single-collider transfers, authored seats and a controlled lift. No new mobile or cross-browser testing, audio listening test or persistence. Subjective comfort, challenge and appearance still need player review. Prompt 04 remains untouched.
