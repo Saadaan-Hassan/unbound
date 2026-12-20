@@ -3,6 +3,13 @@ import { Vector3 as V, Quaternion as Q } from "three";
 import { Court, dt, layer, up, vec, identity } from "./physics";
 import type { Interactable } from "./types";
 
+const armReach = 3;
+
+// A beam can be grasped at its tip even with its centre beyond arm's reach.
+function holdRange(p: Interactable) {
+  return armReach + (p.kind === "beam" && p.half ? Math.hypot(...p.half) : 0);
+}
+
 export class Hands {
   held?: Interactable;
   focus?: Interactable;
@@ -63,7 +70,7 @@ export class Hands {
       );
     });
   }
-  target(eye: V, look: V, reach = 3) {
+  target(eye: V, look: V, powerReach?: number) {
     // Small reticle tolerance, still require a clear ray to the centre from the player.
     const hit = this.court.world.castShape(
       eye,
@@ -71,7 +78,7 @@ export class Hands {
       look,
       new R.Ball(0.15),
       0,
-      reach - 0.2,
+      (powerReach ?? armReach) - 0.2,
       true,
       R.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
@@ -81,8 +88,7 @@ export class Hands {
       (p) =>
         p.body === hit?.collider.parent() &&
         (p.body.isDynamic() || p.onBranch) &&
-        ((p.kind === "beam" && reach === 3) ||
-          eye.distanceTo(p.body.translation()) <= reach) &&
+        eye.distanceTo(p.body.translation()) <= (powerReach ?? holdRange(p)) &&
         this.sight(eye, p),
     );
   }
@@ -141,7 +147,7 @@ export class Hands {
       pos = vec(b.translation()),
       offset = pos.clone().sub(eye);
     const beam = p.kind === "beam";
-    if (interact || toss || offset.length() > (beam ? 6 : 3)) {
+    if (interact || toss || offset.length() > holdRange(p)) {
       if (!this.canRelease(p)) {
         this.warn("Blocked · Make room to release");
         return;

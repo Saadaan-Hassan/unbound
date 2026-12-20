@@ -221,3 +221,27 @@ test("a moving pair keeps bounded linear and angular speed through transfer and 
     assert.ok(vec(p.body.angvel()).length() <= 12);
   }
 });
+
+test("a reachable beam end stays in hand while it moves into position", () => {
+  const { game, run, prop } = setup(true);
+  const beam = prop("bridge-beam");
+  game.body.setTranslation(
+    new V(beam.home[0], 0.92, beam.home[2] + 5.95),
+    true,
+  );
+  game.world.step();
+  run("mark", beam);
+  run("confirm", prop("bridge-iron"));
+  assert.ok(game.eye.distanceTo(beam.body.translation()) > 6);
+  assert.equal(beam.mass, 20);
+  game.step({
+    yaw: 0,
+    pitch: 0.51,
+    down: () => false,
+    take: (k) => k === "interact",
+  });
+  assert.equal(game.hands.focus?.id, beam.id);
+  assert.equal(game.hands.held?.id, beam.id);
+  run("", undefined, 65);
+  close(game.eye.z - beam.body.translation().z, 3.98, 0.12);
+});
