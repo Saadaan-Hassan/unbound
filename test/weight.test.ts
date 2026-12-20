@@ -245,3 +245,31 @@ test("a reachable beam end stays in hand while it moves into position", () => {
   run("", undefined, 65);
   close(game.eye.z - beam.body.translation().z, 3.98, 0.12);
 });
+
+test("local recovery only restores a pair involving a returned prop", () => {
+  const { game, run, prop } = setup(true);
+  const stone = prop("mill-ridge-stone"),
+    crate = prop("mill-ridge-crate");
+  function visit(x: number, y: number, z: number) {
+    game.body.setTranslation(new V(x, y + 0.92, z), true);
+    game.world.step();
+    run("", undefined, 10);
+  }
+  visit(10.5, 6, 38);
+  run("mark", stone);
+  run("confirm", crate);
+  assert.equal(crate.mass, 72);
+  for (const [x, z] of [
+    [0, 12],
+    [-26, -18],
+  ]) {
+    visit(x, 0, z);
+    run("recover");
+    assert.equal(game.weight.receiver?.id, crate.id);
+    assert.equal(stone.mass, 20);
+  }
+  visit(10.5, 6, 38);
+  run("recover");
+  assert.equal(game.weight.source, undefined);
+  assert.deepEqual([stone.mass, crate.mass], [80, 12]);
+});

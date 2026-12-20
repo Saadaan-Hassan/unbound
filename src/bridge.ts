@@ -112,7 +112,8 @@ export class Bridge {
     }
     if (hands.held && this.pieces.includes(hands.held))
       hands.release(hands.held);
-    weight.reset();
+    if (this.pieces.some((p) => p === weight.source || p === weight.receiver))
+      weight.reset();
     this.seats.fill(undefined);
     this.preview = undefined;
     for (const { body, home, collider } of this.pieces) {

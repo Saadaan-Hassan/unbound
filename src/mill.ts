@@ -272,7 +272,7 @@ export class Mill {
 
   reset(all = false) {
     const ridge = this.g.feet.z > 0;
-    this.g.weight.reset();
+    // releaseLost restores the active pair only if one member returns.
     if (!all)
       this.g.hands.warn(
         ridge ? "Ridge weights returned" : "Mill reset · Weights returned",
@@ -297,7 +297,7 @@ export class Mill {
       this.leverAngle,
     );
     for (const h of this.handles) h.body.setNextKinematicRotation(rot);
-    // The open shaft has no overhead obstacles. Reserve the entire space
+    // Reserve the entire space
     // below the deck before descending, backing off until it's clear.
     const height = this.top - 0.2;
     this.blocked =
@@ -311,7 +311,32 @@ export class Mill {
         undefined,
         this.lift.collider,
       );
-    this.top = approach(this.top, this.lever || this.blocked ? high : low, 1.6);
+    const rising = this.lever || this.blocked;
+    const { feet, capsule, world } = this.g;
+    // The capsule can overhang the edge even while the feet are on the lift.
+    // Sweep ahead of the rider, leaving room to sidestep out from under the lip.
+    const underLip =
+      rising &&
+      this.top < high &&
+      Math.abs(feet.x - liftX) < deckHalf + 0.32 &&
+      Math.abs(feet.z - liftZ) < deckHalf + 0.32 &&
+      Math.abs(feet.y - this.top) < 0.32 &&
+      !!world.castShape(
+        capsule.translation(),
+        identity,
+        new V(0, 0.12, 0),
+        capsule.shape,
+        0.02,
+        1,
+        false,
+        undefined,
+        undefined,
+        capsule,
+        undefined,
+        (c) => c === this.lookout,
+      );
+    if (underLip) this.blocked = true;
+    else this.top = approach(this.top, rising ? high : low, 1.6);
     this.lift.body.setNextKinematicTranslation(
       new V(liftX, this.top - 0.1, liftZ),
     );
@@ -374,7 +399,9 @@ export class Mill {
     }
     this.moveLift();
     if (this.blocked && Math.hypot(feet.x - liftX, feet.z - liftZ) < 4)
-      this.hint = "Lift blocked · Clear the space beneath";
+      this.hint = this.lever
+        ? "Step toward the centre of the lift"
+        : "Lift blocked · Clear the space beneath";
     if (
       this.hint &&
       (this.hint.startsWith("Ridge") ||

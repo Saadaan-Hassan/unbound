@@ -147,3 +147,19 @@ test("an unloaded lever refuses to move, and unloading above a player waits for 
   assert.ok(!mill.blocked);
   assert.equal(mill.top, low);
 });
+
+test("the rising lift pauses under the lookout lip until the rider steps inward", () => {
+  const { game, mill, run } = fixture(-20, -19.5, low);
+  mill.cargo[0].body.setTranslation(new V(-28, 0.53, -20), true);
+  run(60);
+  run(21, "right");
+  run(15);
+  assert.ok(game.feet.x > -18.9 && game.feet.x < -18.7);
+  run(180, "interact");
+  assert.ok(mill.blocked && mill.top < high && mill.top > low);
+  assert.ok(game.grounded && game.feet.y >= mill.top);
+  run(21, "left");
+  run(180);
+  assert.ok(!mill.blocked && mill.top === high);
+  assert.ok(game.grounded && game.feet.y >= high);
+});
