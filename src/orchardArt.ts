@@ -104,7 +104,9 @@ export class OrchardArt {
     channel(-40, 24, 0, -9.6, 0.23, 1);
     channel(-40, 22, -5.5, 0, 0.46, 0.84);
     channel(-40, 18, -5.5, 0, 0.74, 1);
-    bake(surfaces.stone);
+    const stone = surfaces.stone.clone();
+    stone.color.setScalar(1.7);
+    bake(stone);
 
     // Amber grid and matching diamond at the harvest bench.
     const brass = 0xedb04b;
@@ -154,31 +156,49 @@ export class OrchardArt {
     );
     bake(new T.MeshStandardMaterial({ roughness: 0.64 }));
 
-    // Shallow planted beds darken as the irrigation reaches them.
+    // Folded rosettes share one mesh. Soil darkens as the channel fills.
+    const soil = new T.MeshStandardMaterial();
     const herbs = new T.MeshStandardMaterial();
+    const leaves = new T.InstancedMesh(
+      new T.OctahedronGeometry(1),
+      herbs,
+      4 * 15 * 5,
+    );
+    const leaf = new T.Object3D();
+    let k = 0;
     for (const z of [18, 22]) {
       for (const side of [-1, 1]) {
         add(-42.86, 0.034, z + side * 0.67, 4.94, 0.074, 0.62, 0x855633);
         for (let i = 0; i < 15; i++) {
           const x = -40.65 - i * 0.316;
-          const h = 0.16 + 0.06 * Math.cos(46 * i);
-          add(
-            x,
-            h * 0.5 + 0.07,
-            z + side * 0.67,
-            0.16,
-            h,
-            0.23,
-            0x9dad4d,
-            i * 0.73,
-          );
+          const h = 0.13 + 0.04 * Math.cos(46 * i);
+          for (let j = 0; j < 5; j++) {
+            const a = j * Math.PI * 0.4 + i * 1.37 + side;
+            const lean = j === 0 ? 0.27 : 0.84;
+            leaf.position.set(
+              x,
+              0.07,
+              z + side * 0.67 + 0.07 * Math.sin(i * 73),
+            );
+            leaf.rotation.set(lean, a, 0, "YXZ");
+            leaf.translateY(h * 0.8);
+            leaf.scale.set(0.064, h, 0.028);
+            leaf.updateMatrix();
+            leaves.setMatrixAt(k, leaf.matrix);
+            leaves.setColorAt(k++, new T.Color(j === 0 ? 0xc5da80 : 0x96b76b));
+          }
         }
       }
     }
-    bake(herbs);
-    const dry = new T.Color(0xf6cb87),
-      wet = new T.Color(0x8afd9b);
-    this.draw.push(() => herbs.color.lerpColors(dry, wet, orchard.flow));
+    leaves.receiveShadow = true;
+    scene.add(leaves);
+    bake(soil);
+    const dry = new T.Color(0xffce88),
+      wet = new T.Color(0xaff4b3);
+    this.draw.push(() => {
+      herbs.color.lerpColors(dry, wet, orchard.flow);
+      soil.color.setScalar(1 - orchard.flow * 0.45);
+    });
     this.update(0);
   }
 
