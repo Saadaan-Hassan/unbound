@@ -1,5 +1,5 @@
 import R from "@dimforge/rapier3d-compat";
-import { Quaternion, Vector3 as V } from "three";
+import { Vector3 as V } from "three";
 import { dt, identity, layer, vec, type Court } from "./physics";
 import type { XYZ } from "./types";
 
@@ -81,13 +81,13 @@ export class Valley {
     eye: V,
     look: V,
     player: R.Collider,
-    held: R.RigidBody | undefined,
+    fruitCount: number,
     available: boolean,
     use: boolean,
     reset: () => void,
     notice: (s: string) => void,
   ) {
-    const { world, props } = this.court;
+    const { world } = this.court;
     for (const [name, p] of Object.entries(anchors)) {
       if (eye.distanceTo(new V(...p)) < 3 && name !== this.checkpoint) {
         this.checkpoint = name;
@@ -166,7 +166,7 @@ export class Valley {
           notice("Loose items returned");
         } else if (key === "journal") {
           this.journal = true;
-          notice("Field note · The river runs ankle-deep east of the village.");
+          notice("Sketch collected · J  Read or put away");
         } else this[key] = !this[key];
       }
     }
@@ -219,23 +219,7 @@ export class Valley {
         );
       if (!inside && body.translation().y < -3) body.setTranslation(home, true);
     }
-    const basket = props.find((p) => p.kind === "basket");
-    if (basket) {
-      const inv = new Quaternion().copy(basket.body.rotation()).invert();
-      const count = props.filter((p) => {
-        if (p.body === held || p.kind !== "berry") return false;
-        const local = vec(p.body.translation())
-          .sub(basket.body.translation())
-          .applyQuaternion(inv);
-        return (
-          Math.abs(local.x) < 0.39 &&
-          Math.abs(local.z) < 0.37 &&
-          local.y > -0.16 &&
-          local.y < 0.22
-        );
-      }).length;
-      if (count > this.fruit) notice("Fruit gathered · " + count);
-      this.fruit = count;
-    }
+    if (fruitCount > this.fruit) notice("Fruit gathered · " + fruitCount);
+    this.fruit = fruitCount;
   }
 }

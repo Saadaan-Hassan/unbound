@@ -13,6 +13,7 @@ const bindings: Record<string, string> = {
   KeyX: "rotate",
   KeyV: "lower",
   KeyB: "recover",
+  KeyJ: "journal",
   KeyQ: "mark",
   KeyF: "confirm",
   KeyR: "cancel",

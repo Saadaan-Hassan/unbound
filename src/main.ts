@@ -1,9 +1,13 @@
 import R from "@dimforge/rapier3d-compat";
 import * as T from "three";
+import { voices } from "./voices";
 import { Input } from "./input";
 import { weightArt } from "./weightArt";
 import { Game } from "./game";
 import { BridgeArt } from "./bridgeArt";
+import { OrchardArt } from "./orchardArt";
+import { ResidentArt } from "./residentArt";
+import { WorkArt } from "./workArt";
 import { MillArt } from "./millArt";
 import { valleySurfaces } from "./valleyMaterials";
 import { buildValley } from "./valleyArt";
@@ -25,6 +29,7 @@ async function start() {
     g = new Game(!(import.meta.env.DEV && location.search === "?court"));
   const valley = g.valley;
   const feedback = weightArt(scene, g);
+  const dialogue = voices(g);
   if (!valley) {
     document.getElementById("recover-label")!.hidden = true;
     document.getElementById("recover-key")!.hidden = true;
@@ -34,6 +39,15 @@ async function start() {
     renderer.toneMappingExposure = 1.02;
   }
   const surfaces = valley ? valleySurfaces() : undefined;
+  const residentArt = g.residents
+    ? new ResidentArt(g.residents, scene)
+    : undefined;
+  const orchardArt =
+    g.orchard && surfaces
+      ? new OrchardArt(g.orchard, scene, surfaces)
+      : undefined;
+  const workArt =
+    g.work && surfaces ? new WorkArt(g.work, scene, surfaces) : undefined;
   const millArt =
     g.mill && surfaces ? new MillArt(g.mill, scene, surfaces) : undefined;
   const bridgeArt =
@@ -97,11 +111,17 @@ async function start() {
             flow: valley.flow,
             wheel: valley.wheel,
             journal: valley.journal,
+            reading: g.reading,
             lights: valley.lights,
             lab: valley.lab,
             stones: valley.rocks.map(({ body }) => body.translation()),
             clutch: valley.clutch,
           },
+          residents: g.residents?.snapshot(),
+          conversation: g.conversation?.snapshot(),
+          leverDown: g.residents?.leverDown,
+          orchard: g.orchard?.snapshot(),
+          work: g.work?.snapshot(),
           mill: g.mill?.snapshot(),
           bridge: g.bridge?.snapshot(),
           weight: {
@@ -134,6 +154,7 @@ async function start() {
     const elapsed = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
     if (input.paused || document.hidden) {
+      dialogue(true);
       acc = 0;
       // Resizing the drawing buffer clears it. Present the frozen scene again.
       if (redrawPausedFrame && !document.hidden) {
@@ -174,7 +195,14 @@ async function start() {
     hero.rotation.y +=
       Math.atan2(Math.sin(diff), Math.cos(diff)) *
       (1 - Math.exp(-20 * elapsed));
-    art.animate(g.motion, !!g.hands.held, g.speed, elapsed, input.reduced);
+    art.animate(
+      g.motion,
+      !!g.hands.held || !!g.work?.grip,
+      g.speed,
+      elapsed,
+      input.reduced,
+      !!g.work?.carryEye || g.hands.held?.kind === "basket",
+    );
     const pivot = hero.position
       .clone()
       .addScaledVector(up, g.crouched ? 0.96 : 1.45);
@@ -226,6 +254,9 @@ async function start() {
     draw?.((g.tick + alpha) * dt);
     bridgeArt?.update(input.reduced ? 1 : elapsed);
     millArt?.update(elapsed);
+    residentArt?.update(elapsed);
+    orchardArt?.update(elapsed);
+    workArt?.update(elapsed);
     if (import.meta.env.DEV && !hud.hidden) {
       const p = g.hands.held ?? g.hands.focus;
       hud.textContent = [
@@ -254,16 +285,21 @@ async function start() {
         .join("\n");
     }
 
+    dialogue(false);
     const placing =
-      g.bridge?.preview &&
-      g.bridge.preview.fit !== "align" &&
-      g.hands.timer <= 0;
-    feedback(
-      input.reduced,
-      placing ? "" : g.bridge?.hint || g.mill?.hint,
-      g.bridge?.snaps,
-    );
-    input.prompt(placing ? g.bridge!.hint : g.hands.prompt);
+      g.bridge?.preview && g.bridge.preview.fit !== "align"
+        ? g.bridge.hint
+        : (g.work?.preview && g.work.preview !== "align") ||
+            g.work?.grip ||
+            g.hands.focus?.kind === "cart"
+          ? g.work?.hint
+          : g.orchard?.ready
+            ? g.orchard.hint
+            : "";
+    const area =
+      g.bridge?.hint || g.mill?.hint || g.orchard?.hint || g.work?.hint;
+    feedback(input.reduced, placing === area ? "" : area, g.bridge?.snaps);
+    input.prompt(placing || g.conversation?.prompt || g.hands.prompt);
     renderer.render(scene, camera);
     redrawPausedFrame = false;
   });

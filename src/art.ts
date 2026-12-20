@@ -8,7 +8,7 @@ const matte = new T.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.87,
 });
-function part(parent: T.Object3D, x = 0, y = 0, z = 0) {
+export function part(parent: T.Object3D, x = 0, y = 0, z = 0) {
   const root = new T.Group();
   parent.add(root);
   root.position.set(x, y, z);
@@ -445,6 +445,7 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
     speed: number,
     dt: number,
     reduced: boolean,
+    raised = false,
   ) {
     const low = motion === "crouch",
       run = motion === "run",
@@ -484,7 +485,9 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
       boot.rotation.x = -knee.rotation.x - thigh.rotation.x;
       arm.rotation.x = blend(
         arm.rotation.x,
-        carrying ? 1.04 - torso.root.rotation.x : -swing * 0.73,
+        carrying
+          ? (raised ? 1.64 : 1.04) - torso.root.rotation.x
+          : -swing * 0.73,
       );
       arm.rotation.z = blend(
         arm.rotation.z,

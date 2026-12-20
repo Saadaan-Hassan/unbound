@@ -1,6 +1,10 @@
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V } from "three";
 import { Court, dt, identity, layer, up, vec } from "./physics";
+import { Residents } from "./residents";
+import { Conversation } from "./conversation";
+import { Orchard } from "./orchard";
+import { Work } from "./work";
 import { Mill } from "./mill";
 import { Bridge } from "./bridge";
 import { Weight } from "./weight";
@@ -27,6 +31,10 @@ export class Game extends Court {
   readonly loose = [...this.props];
   bridge?: Bridge;
   mill?: Mill;
+  residents?: Residents;
+  conversation?: Conversation;
+  orchard?: Orchard;
+  work?: Work;
   weight: Weight;
   velocity = new V();
   grounded = false;
@@ -35,6 +43,10 @@ export class Game extends Court {
   facing = 0;
   speed = 0;
   tick = 0;
+  private noteUntil = 0;
+  get reading() {
+    return this.tick < this.noteUntil;
+  }
   private grace = 0;
   private buffer = 0;
   private landing = 0;
@@ -45,6 +57,10 @@ export class Game extends Court {
     if (valley) {
       this.bridge = new Bridge(this);
       this.mill = new Mill(this);
+      this.work = new Work(this);
+      this.orchard = new Orchard(this);
+      this.residents = new Residents(this);
+      this.conversation = new Conversation(this, this.residents);
     }
     this.weight = new Weight(this);
     const c = this.controller;
@@ -151,7 +167,9 @@ export class Game extends Court {
     if (input.take("recover") && this.valley) {
       if (this.bridge?.nearby) this.bridge.reset();
       else if (this.mill?.nearby) this.mill.reset();
-      else this.hands.warn("Move closer to the crossing or a pressure plate");
+      else if (this.work?.nearby) this.work.resetLocal();
+      else
+        this.hands.warn("Move closer to the crossing, mill, cart or workshop");
       use = false;
     }
     this.weight.update(input, this.eye, look);
@@ -160,24 +178,39 @@ export class Game extends Court {
       : this.hands.target(this.eye, look);
     if (this.bridge?.update(input, use)) use = false;
     if (this.mill?.update(input, use)) use = false;
-    const free = !this.hands.held && !this.hands.focus;
+    if (this.work?.update(input, use)) use = false;
+    this.orchard?.update(use);
+    const free = !this.hands.held && !this.hands.focus && !this.work?.grip;
+    const hadJournal = this.valley?.journal;
     this.valley?.update(
       this.eye,
       look,
       this.capsule,
-      this.hands.held?.body,
+      this.orchard!.fruitIds.length,
       free,
       use,
       () => {
         this.weight.reset();
-        this.loose.forEach((p) => this.hands.releaseLost(p));
+        for (const p of this.loose)
+          if (p.kind !== "cart") this.hands.releaseLost(p);
+        this.work?.reset();
+        this.orchard?.reset();
         this.bridge?.reset();
         this.mill?.reset(true);
       },
       (s) => this.hands.warn(s),
     );
+    if (this.valley?.journal && !hadJournal) this.noteUntil = this.tick + 480;
+    if (input.take("journal") && hadJournal)
+      this.noteUntil = this.reading ? 0 : this.tick + 480;
+    const canTalk =
+      free &&
+      !this.valley?.prompt &&
+      !this.work?.hint.startsWith("E ") &&
+      !this.mill?.hint.startsWith("E ");
+    if (this.conversation?.update(look, canTalk, use && canTalk)) use = false;
     this.hands.update(
-      this.eye,
+      this.work?.carryEye ?? this.eye,
       f,
       look,
       vec(this.body.linvel()),
@@ -194,10 +227,12 @@ export class Game extends Court {
       .addScaledVector(new V(-f.z, 0, f.x), axis("right", "left"))
       .normalize();
     const aiming = input.down("aim") || !!this.hands.held;
-    if (aiming) this.facing = -input.yaw;
+    if (this.work?.grip) this.facing = this.work.grip > 0 ? 0 : Math.PI;
+    else if (aiming) this.facing = -input.yaw;
     else if (dir.lengthSq()) this.facing = Math.atan2(-dir.x, -dir.z);
-    const limit =
-      this.valley && feet.y < -0.07
+    const limit = this.work?.grip
+      ? 2.1
+      : this.valley && feet.y < -0.07
         ? 2.2
         : crouch
           ? 1.65

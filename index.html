@@ -29,6 +29,40 @@
       >UNBOUND
     </div>
     <div id="reticle"></div>
+    <aside id="speech" aria-live="polite" hidden>
+      <strong></strong> <span></span>
+    </aside>
+    <aside id="page" hidden>
+      <header>Cliff survey · III</header>
+      <svg
+        viewBox="0 0 230 106"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.55"
+        stroke-linecap="round"
+        role="img"
+        aria-label="Three floating stones and a small lever inside the observatory"
+      >
+        <path
+          d="M7 93Q120 89 220 94 M21 91L22 24Q116 -16 202 25L204 93 M17 24Q118 -21 209 26 M21 27L204 28 M38 92L38 71L52 71L52 91M45 70L32 50M48 71L36 49M31 50Q26 47 30 44Q34 40 38 46L36 49Z"
+        />
+        <path
+          d="M75 50L84 42L95 47L96 54L86 60L76 56Z M117 54L126 41L143 44L148 56L140 66L122 66Z M163 43L174 38L184 43L181 51L169 53Z M78 54L86 58L93 52M121 57L126 63L138 63L144 56M169 50L178 47"
+        />
+        <path
+          stroke-dasharray="3 4"
+          d="M86 64V85M132 70V85M173 57V84M49 53L66 50"
+        />
+        <path
+          d="M77 88l16 -2m-12 4 13 -2m23 0 29 -2m-22 4 18 -1m20 -2 20 -2m-16 4 12 -1"
+        />
+      </svg>
+      <p>
+        Three stones above the tower floor. When I lowered the lever, every
+        shadow met its stone.
+      </p>
+      <footer>Esme　·　J to fold</footer>
+    </aside>
     <div id="balance" hidden></div>
     <div id="area" hidden></div>
     <output id="hint" hidden></output>
@@ -56,6 +90,8 @@
         <dd>Q · F · R</dd>
         <dt id="recover-label">Return nearby puzzle pieces</dt>
         <dd id="recover-key">B</dd>
+        <dt class="valley">Talk · revisit collected sketch</dt>
+        <dd class="valley">E · J</dd>
         <dt>Pause / release mouse</dt>
         <dd>Esc</dd>
         <dt class="dev" hidden>Restart · Court switch · Readings</dt>
@@ -81,6 +117,9 @@
       <label>Invert vertical look<input type="checkbox" id="invert" /></label>
       <label>Reduce motion<input type="checkbox" id="reduced" /></label>
       <label>Sound effects<input type="checkbox" id="sound" checked /></label>
+      <label class="valley" id="voice-label" hidden
+        >Local spoken dialogue<input type="checkbox" id="voice"
+      /></label>
       <button id="resume" autofocus>Resume</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
