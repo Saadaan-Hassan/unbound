@@ -163,3 +163,4 @@ label output {
     padding: 16px;
   }
 }
+pre {position:fixed;left:20px;top:50px;background:#112621db;color:white;padding:12px;pointer-events:none}

@@ -18,7 +18,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
     console.log(m.text().slice(0, 160));
   });
-  await page.goto("http://127.0.0.1:5178/");
+  await page.goto("http://127.0.0.1:5178/?court");
   const state = () => page.evaluate(() => window.court);
   const wait = async (n) =>
     page.waitForFunction(

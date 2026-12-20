@@ -1,5 +1,10 @@
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V, Quaternion as Q } from "three";
+import { structures } from './structures'
+import { obstacles } from './landscape'
+import { fixtures,ground } from './terrain'
+import { cargo } from './cargo'
+import { Valley } from './valley'
 import { blocks } from "./court";
 import type { Interactable, XYZ } from "./types";
 export const dt = 1 / 60;
@@ -24,19 +29,31 @@ export class Court {
   );
   solids = new Map<string, R.Collider>();
   props: Interactable[] = [];
-  constructor() {
+  valley?: Valley
+  constructor(valley=false) {
+    if(valley){
+      this.deck.setEnabled(false)
+      const mesh=R.ColliderDesc.trimesh(new Float32Array(ground.attributes.position.array),new Uint32Array(ground.index!.array),R.TriMeshFlags.FIX_INTERNAL_EDGES)
+      this.solids.set('terrain',this.world.createCollider(mesh.setCollisionGroups(layer.solid)))
+    }
     this.world.timestep = dt;
     for (const {
       id,
       center,
       size: [w, h, d],
       tilt = 0,
-    } of blocks) {
+    } of valley?[...structures,...obstacles,...fixtures]:blocks) {
       const desc = R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
         .setTranslation(...center)
         .setRotation(new Q().setFromAxisAngle(new V(1, 0, 0), tilt))
         .setCollisionGroups(layer.solid);
       this.solids.set(id, this.world.createCollider(desc));
+    }
+    if(valley){
+      this.props=cargo(this.world)
+      this.valley=new Valley(this)
+      this.world.step()
+      return
     }
     this.add("parcel", [0, 0.36, 7], 12);
     this.add("chest", [-3, 0.36, 8], 18);

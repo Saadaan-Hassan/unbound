@@ -32,8 +32,9 @@ export class Game extends Court {
   private buffer = 0;
   private landing = 0;
   private climb?: V;
-  constructor() {
-    super();
+  constructor(valley=false) {
+    super(valley);
+    if(this.valley)this.body.setTranslation(this.valley.spawn,true)
     const c = this.controller;
     c.enableAutostep(0.31, 0.12, false);
     c.enableSnapToGround(0.28);
@@ -98,8 +99,10 @@ export class Game extends Court {
     this.tick++;
     this.hands.recover();
     const { x, y, z } = this.body.translation();
-    if (y < -4 || Math.max(Math.abs(x), Math.abs(z)) > 15.5) {
-      this.body.setTranslation(new V(0, 2.9, 9), true);
+    if (this.valley ? (y<-.65||Math.abs(x)>70||Math.abs(z)>50) : (y < -4 || Math.max(Math.abs(x), Math.abs(z)) > 15.5)) {
+      if(this.hands.held)this.hands.releaseLost(this.hands.held)
+      this.body.setTranslation(this.valley?.spawn??new V(0, 2.9, 9), true);
+      if(this.valley)this.hands.warn("Deep water · Try the eastern ford")
       this.velocity.set(0, 0, 0);
       this.climb = undefined;
       this.grounded = false;
@@ -128,12 +131,15 @@ export class Game extends Court {
       .clone()
       .multiplyScalar(Math.cos(input.pitch))
       .addScaledVector(up, -Math.sin(input.pitch));
+    const use=input.take("interact")
+    const free=!this.hands.held&&!this.hands.target(this.eye,look)
+    this.valley?.update(this.eye,look,this.capsule,free,use,()=>this.props.forEach(p=>this.hands.releaseLost(p)),s=>this.hands.warn(s))
     this.hands.update(
       this.eye,
       f,
       look,
       vec(this.body.linvel()),
-      input.take("interact"),
+      use,
       input.take("toss"),
       input.take("rotate"),
       input.down("lower"),
@@ -148,7 +154,7 @@ export class Game extends Court {
     const aiming = input.down("aim") || !!this.hands.held;
     if (aiming) this.facing = -input.yaw;
     else if (dir.lengthSq()) this.facing = Math.atan2(-dir.x, -dir.z);
-    const limit = crouch
+    const limit = this.valley&&feet.y<-.07?2.2:crouch
       ? 1.65
       : aiming
         ? 2.8
@@ -192,8 +198,8 @@ export class Game extends Court {
       ride &&
       Math.abs(pos.x - deckPos.x) < 1.46 &&
       Math.abs(pos.z - deckPos.z) < 1.46;
-    const flat = supported || (feet.y < 0.025 && feet.y >= 0);
-    const support = supported ? this.deck : this.solids.get("grass");
+    const flat = this.valley ? (feet.y < .025 && feet.y>=0 && ((z>4.5&&z<27.5)||(z< -4.5&&z> -26.5))) : supported || (feet.y < 0.025 && feet.y >= 0);
+    const support = supported ? this.deck : this.solids.get(this.valley?"terrain":"grass");
     const resting = flat && delta.y <= 0 && !this.climb;
     if (resting) delta.y = (supported ? 0.255 : 0.015) - feet.y;
     c.computeColliderMovement(

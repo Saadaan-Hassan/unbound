@@ -18,10 +18,10 @@ export class Hands {
     if (this.held)
       return "E  Drop   ·   X  Rotate   ·   Hold V  Lower   ·   Click  Toss";
     if (this.focus)
-      return this.canLift(this.focus)
-        ? "E  Carry crate"
+      return this.focus.kind==="cart"?"Cart · Walk against it to push":this.canLift(this.focus)
+        ? "E  Carry "+(this.focus.kind??"crate")
         : "Boulder  ·  Too heavy to lift";
-    return "";
+    return this.court.valley?.prompt??"";
   }
   canLift(p: Interactable) {
     return p.carryable && p.mass <= 25;
@@ -35,12 +35,12 @@ export class Hands {
     return (
       this.court.world.castRay(
         new R.Ray(origin, d),
-        1,
+        p.parts?1.6:1,
         true,
         undefined,
         undefined,
         this.player,
-      )?.collider.handle === p.collider.handle
+      )?.collider.parent() === p.body
     );
   }
   target(eye: V, look: V) {
@@ -59,13 +59,13 @@ export class Hands {
     );
     return this.court.props.find(
       (p) =>
-        p.collider.handle === hit?.collider.handle &&
+        p.body === hit?.collider.parent() &&
         eye.distanceTo(p.body.translation()) <= 3 &&
         this.sight(eye, p),
     );
   }
   release(p: Interactable) {
-    p.collider.setCollisionGroups(layer.item);
+    for(const c of p.parts??[p.collider])c.setCollisionGroups(layer.item);
     p.body.setLinvel(new V(), true);
     p.body.setAngvel(new V(), true);
     this.held = undefined;
@@ -84,7 +84,7 @@ export class Hands {
     this.focus = this.held ? undefined : this.target(eye, look);
     if (!this.held && interact && this.focus && this.canLift(this.focus)) {
       this.held = this.focus;
-      this.held.collider.setCollisionGroups(layer.held);
+      for(const c of this.held.parts??[this.held.collider])c.setCollisionGroups(layer.held);
       this.angle = 0;
       interact = false;
       this.timer = 0;
@@ -94,14 +94,14 @@ export class Hands {
     const b = p.body,
       pos = vec(b.translation()),
       offset = pos.clone().sub(eye);
-    const clear = !this.court.world.intersectionWithShape(
-      pos,
-      b.rotation(),
-      new R.Cuboid(0.348, 0.348, 0.348),
+    const clear = (p.parts??[p.collider]).every(part=>!this.court.world.intersectionWithShape(
+      part.translation(),
+      part.rotation(),
+      p.parts?part.shape:new R.Cuboid(.348,.348,.348),
       undefined,
       undefined,
-      p.collider,
-    );
+      undefined,p.body,
+    ));
     if (interact || toss || offset.length() > 3) {
       if (!clear) {
         this.warn("Blocked · Make room to release");
@@ -150,7 +150,7 @@ export class Hands {
     for (const p of this.court.props) {
       const b = p.body,
         { x, y, z } = b.translation();
-      if (y < -4 || y > 25 || Math.max(Math.abs(x), Math.abs(z)) > 15.5) {
+      if (y < -4 || y > 25 || (this.court.valley?y< -1||Math.abs(x)>70||Math.abs(z)>50:Math.max(Math.abs(x), Math.abs(z)) > 15.5)) {
         this.releaseLost(p);
         continue;
       }
@@ -160,7 +160,7 @@ export class Hands {
         b.setLinvel(vec(b.linvel()).setLength(18), true);
     }
   }
-  private releaseLost(p: Interactable) {
+  releaseLost(p: Interactable) {
     if (this.held === p) this.release(p);
     const home = new V(...p.home);
     while (
@@ -168,10 +168,10 @@ export class Hands {
       this.court.world.intersectionWithShape(
         home,
         identity,
-        p.collider.shape,
+        p.half?new R.Cuboid(...p.half):p.collider.shape,
         undefined,
         undefined,
-        p.collider,
+        undefined,p.body,
       )
     )
       home.y += 1.2;

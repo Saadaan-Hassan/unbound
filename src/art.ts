@@ -199,7 +199,7 @@ function makeProp(scene: T.Scene, material: "oak" | "rock") {
 }
 
 export function makeArt(scene: T.Scene, blocks: Block[]) {
-  const platform = court(scene, blocks);
+  const platform = blocks.length?court(scene, blocks):new T.Group();
   const hero = new T.Group();
   scene.add(hero);
   const hips = new T.Group();

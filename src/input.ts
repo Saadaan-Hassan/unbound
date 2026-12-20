@@ -13,7 +13,7 @@ const bindings: Record<string, string> = {
   KeyX: "rotate",
   KeyV: "lower",
   Escape: "pause",
-  ...(import.meta.env.DEV ? { Backquote: "reset" } : {}),
+  ...(import.meta.env.DEV ? { Backquote: "reset", KeyH:"hud", F2:"court" } : {}),
 };
 // Reserved by the gameplay contract. No action emitted until a power exists.
 export const reserved = {
