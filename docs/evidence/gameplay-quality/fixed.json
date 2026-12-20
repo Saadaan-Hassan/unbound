@@ -1,0 +1,27 @@
+{
+  "browser": "159.0.8154.112",
+  "viewport": {
+    "width": 1056,
+    "height": 640
+  },
+  "errors": [],
+  "playtest": {
+    "walk": {
+      "frames": 91,
+      "ticks": 184,
+      "distanceM": 10.525041580200195,
+      "medianFrameMs": 33.30000000000018,
+      "p95FrameMs": 33.40000000000009,
+      "longestFrameMs": 33.40000000000009,
+      "framesAbove33Ms": 33,
+      "keyToObservedMotionMs": 4.299999952316284
+    },
+    "pausedResize": {
+      "uniqueBackgroundColors": 337,
+      "beforeTick": 233,
+      "afterTick": 233
+    }
+  },
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "status": "passed"
+}

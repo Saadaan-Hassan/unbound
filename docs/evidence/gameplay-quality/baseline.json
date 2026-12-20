@@ -1,0 +1,28 @@
+{
+  "browser": "159.0.8154.112",
+  "viewport": {
+    "width": 1056,
+    "height": 640
+  },
+  "errors": [],
+  "playtest": {
+    "walk": {
+      "frames": 91,
+      "ticks": 184,
+      "distanceM": 10.557703018188477,
+      "medianFrameMs": 33.30000000000018,
+      "p95FrameMs": 33.40000000000009,
+      "longestFrameMs": 33.5,
+      "framesAbove33Ms": 29,
+      "keyToObservedMotionMs": 13.199999928474426
+    },
+    "pausedResize": {
+      "uniqueBackgroundColors": 1,
+      "beforeTick": 235,
+      "afterTick": 235
+    }
+  },
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "status": "failed",
+  "failure": "The game view was blank after resizing while paused"
+}

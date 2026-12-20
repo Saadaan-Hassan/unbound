@@ -1,0 +1,25 @@
+{
+  "platform": "darwin",
+  "architecture": "arm64",
+  "node": "v26.8.1",
+  "runs": [
+    {
+      "script": "responsiveness",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 5.336839542000001
+    },
+    {
+      "script": "browser",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 18.066317542
+    },
+    {
+      "script": "valley",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 112.99950920900001
+    }
+  ]
+}

@@ -90,3 +90,7 @@ The chosen direction is grounded and atmospheric, with weathered materials and n
 The valley uses ACES tone mapping, one directional shadow light and hemisphere fill. The eight local color and normal maps add 321 kB of encoded assets. Near grass has instanced blade geometry and the river animation affects visual normals only. Buildings retain their existing meshes and art. This slice establishes material and lighting direction. A full character rig, animation clips and an interior art pass remain future work.
 
 Production build and 27 physics tests passed. The full Chrome valley route completed through the observatory roof. The route now approaches the workshop door from the west side to avoid selecting the light switch. A separate Chrome check captured the ridge and bridge, loaded all eight maps and passed pause/resume at 1024 × 600. Firefox and Playwright WebKit passed startup and movement checks. Mobile hardware and frame-rate impact are unmeasured.
+
+## Gameplay quality pipeline before Prompt 03
+
+The [audit and playtest workflow](gameplay-quality.md) records the Prompt 00–02.5 baseline, project skill selection, before/after evidence and limits. One repair pass kept the viewport visible on paused resize and resolved the workshop door and lamp target by view alignment. The final build passed 28 physics tests and all three Chrome routes in `pnpm playtest`. The loopback runner stores separate screenshots, metrics and logs under `artifacts/playtest`.
