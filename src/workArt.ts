@@ -78,7 +78,7 @@ export class WorkArt {
     for (const s of [-1, 1]) {
       braces.add([s * 0.46, 0, 0.084], [0.063, 1.66, 0.042], iron);
       braces.add([0, s * 0.665, 0.105], [1.36, 0.075, 0.04], brass);
-      braces.add([0.13 * s, 0, 0.097], [0.42, 0.059, 0.044], brass, s * 0.77);
+      braces.add([0.13 * s, 0, 0.097], [0.42, 0.059, 0.044], brass, -s * 0.77);
     }
     leaves.build();
     braces.build();
@@ -128,6 +128,14 @@ export class WorkArt {
     ghost.scale.set(0.98, 0.23, 0.23);
     ghost.position.copy(mount);
     scene.add(ghost);
+    // The held spindle can fill the preview. Keep its two bearings readable.
+    for (const sign of [-1, 1]) {
+      const marker = new T.Mesh(cube, ghost.material);
+      marker.scale.set(0.145, 0.57, 0.09);
+      marker.position.set(0.66 * sign, 0, 0.995);
+      marker.rotation.z = Math.PI / 4;
+      ghost.add(marker);
+    }
     this.draws.push(() => {
       ghost.visible = !!work.preview;
       ghost.material.color.setHex(

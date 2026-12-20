@@ -107,3 +107,22 @@ test("the trolley cannot leave the track under a long push", () => {
     JSON.stringify({ x, z }),
   );
 });
+
+test("reset pauses at an occupied shutter and closes after the player steps clear", () => {
+  const { g, work, run } = fixture(30.3, 0, 20.5);
+  run(30, "interact", 0.6);
+  run(36, "right");
+  run(20);
+  run(65, "forward");
+  run(30);
+  run(15, "interact");
+  run(120, "interact");
+  assert.equal(work.cycles, 1);
+  g.body.setTranslation(new V(33.7, 0.92, 17.18), true);
+  g.world.step();
+  run(130, "recover");
+  assert.ok(work.snapshot().blocked && !work.mounted && work.stroke > 1.7);
+  run(28, "back");
+  run(120);
+  assert.ok(!work.snapshot().blocked && !work.stroke && !work.cycles);
+});

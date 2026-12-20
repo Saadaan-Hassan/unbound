@@ -53,6 +53,7 @@ export class Work {
   cycles = 0;
   stroke = 0;
   private opening = false;
+  private blocked = false;
   private gap = 0;
   readonly cart;
   readonly crates;
@@ -179,6 +180,7 @@ export class Work {
   }
   private returnParts() {
     this.opening = false;
+    this.blocked = false;
     this.cycles = 0;
     this.mounted = undefined;
     for (const p of [...this.spindles, this.prize]) {
@@ -222,7 +224,9 @@ export class Work {
       }
     } else if (hands.focus === this.cart && !hands.held) {
       if (Math.abs(dx) < 1 && Math.abs(dz) > 1.1) {
-        this.hint = "E  Grip cart · Walk to push or pull";
+        this.hint = this.loaded.length
+          ? "E  Grip cart · Aim at a crate top to unload"
+          : "E  Grip cart · Walk to push or pull";
         if (use) {
           this.grip = Math.sign(dz);
           this.gap = Math.min(1.85, Math.abs(dz));
@@ -256,6 +260,7 @@ export class Work {
       0,
       Math.min(travel, this.stroke + (this.opening ? 1 : -1) * dt * 1.15),
     );
+    this.blocked = false;
     if (next === this.stroke) return;
     const dest = new V(33.7, 0.84 + next, 17);
     if (
@@ -269,8 +274,9 @@ export class Work {
         this.shutter,
       )
     ) {
-      if (!this.opening) this.opening = true;
-      this.hint = "Shutter blocked · Clear its path";
+      // Never close through a person or a loose crate. Hold until the sweep
+      // clears, including during reset when there is no spindle left to turn.
+      this.blocked = true;
       return;
     }
     this.stroke = next;
@@ -313,7 +319,7 @@ export class Work {
     return "ready";
   }
 
-  update(_input: Commands, use: boolean) {
+  update(input: Commands, use: boolean) {
     this.hint = "";
     this.preview = undefined;
     this.carryEye = undefined;
@@ -322,6 +328,10 @@ export class Work {
     if (!this.nearby || this.atTrack) return false;
     const { hands, eye, weight } = this.g,
       p = hands.held;
+    if (this.blocked && !this.mounted) {
+      this.hint = "Shutter blocked · Clear its path";
+      return false;
+    }
     if (!this.mounted && p && this.spindles.includes(p)) {
       this.preview = this.fit(p);
       this.hint =
@@ -348,19 +358,25 @@ export class Work {
       !p &&
       !hands.focus &&
       eye.distanceTo(mount) < 2.5 &&
-      hands.sight(eye, this.mounted) &&
       this.g.ray(eye, mount.clone().sub(eye), 1)?.collider ===
         this.mounted.collider &&
-      new V(Math.sin(_input.yaw), 0, -Math.cos(_input.yaw)).dot(
+      new V(Math.sin(input.yaw), 0, -Math.cos(input.yaw)).dot(
         mount.clone().sub(eye),
       ) > 0.5
     ) {
-      this.hint = this.opening ? "E  Close shutter" : "E  Wind shutter";
+      this.hint = this.blocked
+        ? "Shutter blocked · E  Reverse"
+        : this.opening
+          ? "E  Close shutter"
+          : "E  Wind shutter";
       if (use) {
         this.opening = !this.opening;
         return true;
       }
-    } else this.hint = "Store shutter · Face the spindle · B  Reset";
+    } else
+      this.hint = this.blocked
+        ? "Shutter blocked · Clear its path"
+        : "Store shutter · Face the spindle · B  Reset";
     return false;
   }
   snapshot() {
@@ -369,6 +385,7 @@ export class Work {
       preview: this.preview,
       cycles: this.cycles,
       stroke: this.stroke,
+      blocked: this.blocked,
       grip: this.grip,
       loaded: this.loaded,
       cartZ: this.cart.body.translation().z,
