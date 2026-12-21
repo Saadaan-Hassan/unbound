@@ -116,6 +116,23 @@ export class Conversation {
       return this.visits.Ivo++ % 2 ? "water" : "garden";
     return greetings[p.name][this.visits[p.name]++ % 2];
   }
+  // A precise head aim takes precedence over the wide assist cone on doors
+  // and switches. Looking down past the speaker still operates the controls.
+  aimedAtFace(look: V) {
+    const eye = this.g.eye;
+    return this.residents.people.some((p) => {
+      const offset = p.position
+        .clone()
+        .add(new V(0, 1.42, 0))
+        .sub(eye);
+      const range = offset.length();
+      return (
+        range < 3.1 &&
+        look.dot(offset) > 0.995 * range &&
+        !this.g.ray(eye, offset, 0.98)
+      );
+    });
+  }
   update(look: V, available: boolean, use: boolean) {
     const { g, residents } = this,
       eye = g.eye;

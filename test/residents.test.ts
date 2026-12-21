@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V } from "three";
 import { Game } from "../src/game";
-import { Residents } from "../src/residents";
+
 import { height } from "../src/terrain";
 await R.init();
 
 function fixture() {
   const game = new Game(true);
-  const residents =
-    (game as Game & { residents?: Residents }).residents ?? new Residents(game);
+  const residents = game.residents!;
   game.world.step();
   const [mara, ivo, esme] = residents.people;
   return { game, residents, mara, ivo, esme };
@@ -78,4 +77,70 @@ test("Ivo stops, steps around a crate, then checks the irrigation channel", () =
   assert.ok(blocked && ivo.detours > 0);
   assert.equal(ivo.task, "irrigate");
   assert.equal(ivo.blocked, false);
+});
+
+function play(game: Game, yaw: number, pitch: number, action = "") {
+  game.step({
+    yaw,
+    pitch,
+    down: (k) => k === action,
+    take: (k) => k === action,
+  });
+}
+test("aim at Mara to talk or lower the view to reach the sluice behind her", () => {
+  const { game } = fixture();
+  game.body.setTranslation(new V(-28, 0.94, -11.75), true);
+  game.world.step();
+  for (let i = 0; i < 12; i++) play(game, 0, 0.053);
+  play(game, 0, 0.053, "interact");
+  assert.equal(game.conversation?.speaker, "Mara");
+  assert.equal(game.valley?.sluice, false);
+  play(game, 0, 0.23, "interact");
+  assert.equal(game.valley?.sluice, true);
+});
+test("walking into a stationary speaker respects their space and allows backing away", () => {
+  const { game, esme } = fixture();
+  const yaw = Math.atan2(2, 1.2);
+  play(game, yaw, 0.1, "interact");
+  assert.equal(game.conversation?.speaker, "Esme");
+  for (let i = 0; i < 60; i++) {
+    play(game, yaw, 0.1, "forward");
+    assert.ok(game.feet.distanceTo(esme.position) > 0.53);
+  }
+  for (let i = 0; i < 100; i++) play(game, yaw, 0.1, "back");
+  assert.ok(!game.conversation?.speaker);
+});
+
+test("the journal sketch and seeing suspended stones unlock distinct observations", () => {
+  const { game } = fixture();
+  function stand(x: number, y: number, z: number) {
+    game.body.setTranslation(new V(x, y + 0.94, z), true);
+    game.world.step();
+    for (let i = 0; i < 10; i++) play(game, 0, 0.2);
+  }
+  play(game, 0, 0, "journal");
+  assert.ok(!game.reading);
+  stand(28, 0, -23.5);
+  play(game, 0, 0.2, "interact");
+  assert.ok(game.reading && game.valley?.journal);
+  stand(0, 6, 38);
+  assert.equal(game.conversation?.line, "journal");
+  stand(1.4, 7, -41.5);
+  assert.ok(game.conversation?.sawStones);
+  for (let i = 0; i < 425; i++) play(game, 0, 0.2);
+  stand(0, 6, 38);
+  assert.equal(game.conversation?.line, "stones");
+});
+
+test("Mara stops calling a lift ready if the plate unloads", () => {
+  const { game } = fixture();
+  game.body.setTranslation(new V(-28, 0.94, -11.75), true);
+  const stone = game.mill!.cargo[0];
+  stone.body.setTranslation(new V(-28, 0.53, -20), true);
+  game.world.step();
+  for (let i = 0; i < 60; i++) play(game, 0, 0.1);
+  assert.equal(game.conversation?.line, "ready");
+  game.hands.releaseLost(stone);
+  for (let i = 0; i < 15; i++) play(game, 0, 0.1);
+  assert.ok(!game.mill?.plate.active && !game.conversation?.speaker);
 });

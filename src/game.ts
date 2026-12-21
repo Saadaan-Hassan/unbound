@@ -181,13 +181,14 @@ export class Game extends Court {
     if (this.work?.update(input, use)) use = false;
     this.orchard?.update(use);
     const free = !this.hands.held && !this.hands.focus && !this.work?.grip;
+    const face = free && this.conversation?.aimedAtFace(look);
     const hadJournal = this.valley?.journal;
     this.valley?.update(
       this.eye,
       look,
       this.capsule,
       this.orchard!.fruitIds.length,
-      free,
+      free && !face,
       use,
       () => {
         this.weight.reset();
@@ -270,6 +271,7 @@ export class Game extends Court {
       delta.clampLength(0, 0.075);
       v.set(0, 0, 0);
     }
+    this.residents?.separate(feet, delta);
     const c = this.controller;
     // Resolve flat support planes analytically while fully supported. Avoid
     // numerical drift from repeatedly sweeping tangentially into the floor.

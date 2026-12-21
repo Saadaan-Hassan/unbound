@@ -217,6 +217,23 @@ export class Residents {
         .setCollisionGroups(layer.solid),
     );
   }
+  // Reserve a small footprint without making residents push cargo or operate
+  // pressure plates. Preserve lateral movement and leave escape paths open.
+  separate(feet: V, delta: V) {
+    for (const { position } of this.people) {
+      if (Math.abs(feet.y - position.y) > 1.65) continue;
+      const dx = feet.x - position.x,
+        dz = feet.z - position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 1e-5 || d > 0.8) continue;
+      const inward = -(dx * delta.x + dz * delta.z) / d;
+      const excess = inward - Math.max(0, d - 0.58);
+      if (excess > 0) {
+        delta.x += (dx / d) * excess;
+        delta.z += (dz / d) * excess;
+      }
+    }
+  }
   pullLever() {
     this.leverDown = !this.leverDown;
   }
