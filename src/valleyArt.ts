@@ -13,7 +13,7 @@ export function buildValley(
   surfaces: ReturnType<typeof valleySurfaces>,
 ) {
   const river = landscape(scene, surfaces);
-  architecture(scene);
+  const windows = architecture(scene, surfaces);
   // Decorative bucket shares the well collider. Loading never gates gameplay.
   new GLTFLoader()
     .loadAsync(import.meta.env.BASE_URL + "bucket.glb")
@@ -86,16 +86,19 @@ export function buildValley(
       continue;
     if (id.startsWith("rock")) {
       const high = size[1] * 0.76;
+      // Keep the dressed cliff face behind the observatory rear wall.
+      const behindTower = z === -51 && Math.abs(x) < 13;
+      const depth = behindTower ? size[2] * 0.5 : size[2] * 0.94;
       const rock = fixed(
         0x939c8a,
-        [size[0] * 0.94, high, size[2] * 0.94],
+        [size[0] * 0.94, high, depth],
         [x, y, z],
         cliffStone,
       );
-      rock.rotation.y = x * z;
+      rock.rotation.y = behindTower ? 0 : x * z;
       fixed(
         0x627552,
-        [size[0] * 0.91, high * 0.32, size[2] * 0.87],
+        [size[0] * 0.91, high * 0.32, depth * 0.93],
         [x, y + high * 0.67, z],
         stone,
       );
@@ -225,9 +228,32 @@ export function buildValley(
       [-31 + Math.sin(i * 83) * 0.6, 0.09, -13],
     ),
   );
-  const light = new T.PointLight(0xffb652, 0, 12);
-  light.position.set(32, 2.25, 21);
+  // A single unshadowed light serves the nearest interior. Each pool falls
+  // to zero before crossing the midpoint between buildings.
+  const light = new T.PointLight(0xffb652, 0, 7);
+  const village = new T.Vector3(32, 2.25, 21),
+    mill = new T.Vector3(-26, 2.65, -21),
+    lab = new T.Vector3(0, 9.1, -43.7);
   scene.add(light);
+
+  // Panels and wheel assemblies only move as units. Keep their local pivots
+  // and submit all the rigid box details together.
+  const rigid = new T.MeshStandardMaterial({ roughness: 0.81 });
+  for (const assembly of [...panels, wheel, gear]) {
+    const parts = assembly.children.filter(
+      (m): m is T.Mesh<T.BoxGeometry, T.MeshStandardMaterial> =>
+        m instanceof T.Mesh && m.geometry === cube,
+    );
+    const batch = new T.InstancedMesh(cube, rigid, parts.length);
+    parts.forEach((part, i) => {
+      part.updateMatrix();
+      batch.setMatrixAt(i, part.matrix);
+      batch.setColorAt(i, part.material.color);
+      assembly.remove(part);
+    });
+    batch.castShadow = batch.receiveShadow = true;
+    assembly.add(batch);
+  }
   const bulbs = [-1, 1].map((s) =>
     mesh(scene, 0xffcd72, [0.28, 0.42, 0.28], [32 + s * 2, 2.5, 22.4], stone),
   );
@@ -235,8 +261,9 @@ export function buildValley(
     mesh(scene, 0x847ea6, [radius, radius, radius], [0, 0, 0], stone),
   );
 
-  return (t: number) => {
-    river(t);
+  return (t: number, reduced = false, low = false, player?: T.Vector3) => {
+    river(reduced ? 0 : t, low, player, reduced);
+    windows(v.lights, v.lab);
     panels.forEach((g, i) => g.position.copy(v.doors[i].body.translation()));
     knobs.forEach(({ k, g }) => {
       if (k === "reset") return;
@@ -248,7 +275,13 @@ export function buildValley(
           ? -0.72
           : 0.72;
     });
-    light.intensity = v.lights ? 75 : 0;
+    const atMill = player && player.distanceToSquared(mill) < 144;
+    const atLab = player && player.distanceToSquared(lab) < 144;
+    light.position.copy(atMill ? mill : atLab ? lab : village);
+    light.color.setHex(atMill ? 0x92d5ff : atLab ? 0xb69aff : 0xffb652);
+    const power = atMill ? 38 : atLab ? (v.lab ? 32 : 0) : v.lights ? 75 : 0;
+    const distance = player?.distanceTo(light.position) ?? 0;
+    light.intensity = power * (1 - T.MathUtils.smoothstep(distance, 7, 12));
     bulbs[0].material.emissive.setHex(v.lights ? 0xffab31 : 0);
     stones.forEach((m, i) => {
       m.position.copy(v.rocks[i].body.translation());

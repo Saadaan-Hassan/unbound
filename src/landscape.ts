@@ -55,8 +55,8 @@ for (let i = 0; i < 500; i++) {
 
 function sky(scene: T.Scene) {
   scene.background = new T.Color(0xa4b3ae);
-  scene.fog = new T.FogExp2(0xaabbb8, 0.0105);
-  const sun = new T.DirectionalLight(0xffd7a0, 2.55);
+  scene.fog = new T.FogExp2(0xbac4c6, 0.0113);
+  const sun = new T.DirectionalLight(0xffd299, 2.83);
   const sunDirection = new T.Vector3(-0.82, 0.48, 0.24).normalize();
   sun.position.copy(sunDirection).multiplyScalar(145);
   sun.castShadow = true;
@@ -72,7 +72,7 @@ function sky(scene: T.Scene) {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.025;
   sun.shadow.bias = -0.00019;
-  scene.add(sun, new T.HemisphereLight(0xd3e2ec, 0xa7a392, 1.39));
+  scene.add(sun, new T.HemisphereLight(0xd5e8ff, 0xb2a494, 1.52));
 
   const skyDome = new T.Mesh(
     new T.SphereGeometry(345, 48, 24),
@@ -178,11 +178,25 @@ function brush(
   shadow = true,
   material: T.Material = new T.MeshStandardMaterial({ roughness: 0.9 }),
 ) {
-  const stamps: Stamp[] = [];
+  const all: Stamp[] = [];
   function put(at: XYZ, size: XYZ, color: number, yaw = 0, roll = 0) {
-    stamps.push({ at, size, color, yaw, roll });
+    all.push({ at, size, color, yaw, roll });
   }
-  function bake() {
+  function tiles() {
+    const cells = new Map<string, Stamp[]>();
+    for (const stamp of all) {
+      const [x, , z] = stamp.at;
+      const key = Math.floor(x / 20) + "," + Math.floor(z / 20);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key)!.push(stamp);
+    }
+    return Array.from(cells.values(), (cell) => {
+      const mesh = bake(cell);
+      mesh.computeBoundingSphere();
+      return mesh;
+    });
+  }
+  function bake(stamps: Stamp[] = all) {
     const mesh = new T.InstancedMesh(geometry, material, stamps.length);
     const t = new T.Object3D();
     stamps.forEach(({ at, size, color, yaw, roll }, i) => {
@@ -198,7 +212,7 @@ function brush(
     scene.add(mesh);
     return mesh;
   }
-  return { put, bake };
+  return { put, bake, tiles };
 }
 export function landscape(
   scene: T.Scene,
@@ -230,19 +244,30 @@ export function landscape(
   const needles = [0, 1, 2].map((seed) =>
     brush(scene, pineCrown(seed), true, needleMaterial),
   );
-  const farPines = brush(scene, pineCrown(3), false, needleMaterial);
+  const farPines = brush(scene, pineCrown(3, 26), false, needleMaterial);
   const timber = brush(scene, new T.BoxGeometry(), true, surfaces.wood);
-  const sprigs = brush(
-    scene,
-    meadowTuft(),
-    false,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 1,
-      side: T.DoubleSide,
-    }),
-  );
-
+  const wind = { value: 0 };
+  const blades = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    side: T.DoubleSide,
+  });
+  blades.onBeforeCompile = (shader) => {
+    shader.uniforms.windTime = wind;
+    shader.vertexShader =
+      "uniform float windTime;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `
+      #include <project_vertex>
+      vec2 patchPos=instanceMatrix[3].xz;
+      float gust=sin(dot(patchPos,vec2(.57,.28))-windTime*1.8)
+        + .36*sin(patchPos.y*2.1+windTime*3.3);
+      mvPosition.xyz+=mat3(viewMatrix)*vec3(.13,0.,.045)*gust*position.y*position.y*instanceMatrix[1].y;
+      gl_Position=projectionMatrix*mvPosition;`,
+      );
+  };
+  const sprigs = brush(scene, meadowTuft(), false, blades);
   const pebbles = brush(scene, new T.IcosahedronGeometry(1), false);
   for (let i = 0; i < 260; i++) {
     const horizontal = random() < 0.5;
@@ -455,17 +480,50 @@ export function landscape(
       random() * 1.7,
     );
   const debris = flotsam.bake();
-  for (const group of [
-    rocks,
-    stems,
-    ...needles,
-    farPines,
-    timber,
-    sprigs,
-    pebbles,
-  ])
+  for (const group of [rocks, stems, ...needles, farPines, timber, pebbles])
     group.bake();
-  return (time: number) => {
+  const patches = sprigs.tiles();
+  // Sparse pollen over the sunlit trail and riverbanks, fixed to the world.
+  const seeds = [];
+  for (let i = 0; i < 500; i++) {
+    const x = (random() - 0.5) * (i < 200 ? 15 : 92),
+      z = i < 200 ? random() * 42 : random() * 14 - 7;
+    seeds.push(x, Math.max(0, height(x, z)) + 0.55 + random() * 3.6, z);
+  }
+  const dust = new T.Points(
+    new T.BufferGeometry().setAttribute(
+      "position",
+      new T.Float32BufferAttribute(seeds, 3),
+    ),
+    new T.PointsMaterial({
+      color: 0xffe5ab,
+      size: 0.047,
+      transparent: true,
+      opacity: 0.43,
+      depthWrite: false,
+    }),
+  );
+  scene.add(dust);
+  return (
+    time: number,
+    low: boolean,
+    player: T.Vector3 | undefined,
+    reduced: boolean,
+  ) => {
+    for (const patch of patches) {
+      const bounds = patch.boundingSphere!;
+      patch.visible =
+        !player ||
+        player.distanceToSquared(bounds.center) <
+          (bounds.radius + (low ? 14 : 34)) ** 2;
+    }
+    wind.value = time;
+    dust.visible = !low && !reduced;
+    dust.position.set(
+      0.84 * Math.sin(time * 0.47),
+      0.21 * Math.sin(time * 0.84),
+      0.35 * Math.sin(time * 0.54),
+    );
     waterTime.value = time;
     ripples.position.x = (time * 0.92) % 20;
     ripples.position.z = Math.sin(time * 0.5) * 0.07;

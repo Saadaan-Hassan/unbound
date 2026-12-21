@@ -72,3 +72,22 @@ function meadowMaterial(meadow: Surface, track: Surface) {
   };
   return material;
 }
+
+// Retain painted colours while borrowing grain and relief from the local PBR maps.
+export function weathered(source: T.MeshStandardMaterial) {
+  const material = source.clone();
+  material.vertexColors = true;
+  material.normalScale.setScalar(0.32);
+  material.customProgramCacheKey = () => "weathered-paint";
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      T.ShaderChunk.map_fragment.replace(
+        "diffuseColor *= sampledDiffuseColor;",
+        `float grain=dot(sampledDiffuseColor.rgb,vec3(.25,.65,.1));
+       diffuseColor.rgb *= clamp(.72+grain*1.45,.72,1.45);`,
+      ),
+    );
+  };
+  return material;
+}

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weathered, type valleySurfaces } from "./valleyMaterials";
 import type { Block, XYZ } from "./types";
 
 // Authored in metres relative to the front threshold. Each landmark bakes
@@ -13,7 +14,7 @@ type Shape = {
   angle: number;
   light: boolean;
 };
-const groups: Shape[][] = [];
+const groups = new Map<string, Shape[]>();
 const wood = 0x704431,
   oak = 0xaa7246,
   pale = 0xe7b67a,
@@ -27,7 +28,7 @@ const wood = 0x704431,
   windowBlue = 0x49717b;
 function site(name: string, origin: XYZ) {
   const parts: Shape[] = [];
-  groups.push(parts);
+  groups.set(name, parts);
   const world = ([x, y, z]: XYZ): XYZ => [
     x + origin[0],
     y + origin[1],
@@ -102,9 +103,11 @@ function lodge(
     for (const a of [-1, 1])
       for (const b of [-1, 1])
         box(
-          windowBlue,
+          shed ? windowBlue : mill ? 0x98c7d6 : b > 0 ? 0xffc674 : 0xffa452,
           [0.51, 0.61, 0.045],
           [wx + 0.297 * a, 1.74 + b * 0.35, 0.263],
+          0,
+          !shed,
         );
     box(pale, [1.53, 0.115, 0.43], [wx, 0.92, 0.26]);
     box(wood, [side, 0.41, 0.32], [s * (half - side / 2), 0.21, 0]);
@@ -178,6 +181,22 @@ function lodge(
       );
     for (let k = 1; k < d; k += 2)
       box(wood, [w, 0.24, 0.19], [0, eaves - 0.19, -k]);
+    if (mill) {
+      // High clerestory above the mill bench, inset against the rear wall.
+      for (const side of [-1, 1]) {
+        box(wood, [2.34, 1.35, 0.13], [side * 1.86, 2.36, -d + 0.19]);
+        for (let pane = -1; pane <= 1; pane++) {
+          box(
+            0xbce4ed,
+            [0.65, 1.12, 0.04],
+            [side * 1.86 + pane * 0.72, 2.36, -d + 0.27],
+            0,
+            true,
+          );
+        }
+        box(oak, [2.49, 0.11, 0.32], [side * 1.86, 1.66, -d + 0.28]);
+      }
+    }
     if (name === "workshop") {
       // Tool board, measuring pegs, plane, mallets and spare worktops.
       box(wood, [4.5, 1.46, 0.16], [0, 1.97, -d + 0.26]);
@@ -366,37 +385,73 @@ function summit() {
 }
 summit();
 
-export function architecture(scene: T.Scene) {
-  const stonework = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.83,
-  });
+export function architecture(
+  scene: T.Scene,
+  surfaces: ReturnType<typeof valleySurfaces>,
+) {
+  const masonry = weathered(surfaces.stone);
+  const boards = weathered(surfaces.wood);
+  const timber = new Set([wood, oak, pale, 0xbb8859, 0x9e744f, 0xab815c]);
   const lights = new T.MeshBasicMaterial({ vertexColors: true });
-  for (const group of groups)
-    for (const lit of [false, true]) {
+  const lantern = lights.clone(),
+    workshop = lights.clone();
+  for (const [name, group] of groups) {
+    const glass =
+      name === "tower" ? lantern : name === "workshop" ? workshop : lights;
+    for (const material of [masonry, boards, glass]) {
       const pieces = group
-        .filter((p) => p.light === lit)
+        .filter(
+          (p) =>
+            (p.light ? glass : timber.has(p.color) ? boards : masonry) ===
+            material,
+        )
         .map(({ kind, size: [w, h, d], color, angle, center }) => {
           const raw =
             kind === "box"
               ? new T.BoxGeometry(w, h, d)
               : new T.CylinderGeometry(w, h, d, 12);
+          // Tile at a consistent physical scale across planks, jambs and plaster.
+          if (kind === "box") {
+            const uv = raw.attributes.uv,
+              n = raw.attributes.normal;
+            for (let i = 0; i < uv.count; i++) {
+              const u = uv.getX(i) * (n.getX(i) ? d : w),
+                v = uv.getY(i) * (n.getY(i) ? d : h);
+              const upright = material === boards && h > w && h > d;
+              uv.setXY(
+                i,
+                (upright ? v : u) * 0.46 + center[0],
+                (upright ? -u : v) * 0.46 + center[1],
+              );
+            }
+          }
           const geo = raw
             .toNonIndexed()
             .rotateZ(angle)
             .translate(...center);
           const rgb = new T.Color(color);
           const colors = new Float32Array(3 * geo.attributes.position.count);
-          for (let j = 0; j < colors.length; j += 3) rgb.toArray(colors, j);
+          for (let j = 0; j < geo.attributes.position.count; j++) {
+            const y = geo.attributes.position.getY(j);
+            const aboveFloor = y - (name === "tower" ? 7 : 0);
+            const shade =
+              material === glass
+                ? 1
+                : 0.64 + 0.36 * T.MathUtils.smoothstep(aboveFloor, 0, 1.15);
+            rgb.toArray(colors, j * 3);
+            for (let c = 0; c < 3; c++) colors[j * 3 + c] *= shade;
+          }
           geo.setAttribute("color", new T.BufferAttribute(colors, 3));
           return geo;
         });
       if (!pieces.length) continue;
-      const mesh = new T.Mesh(
-        mergeGeometries(pieces),
-        lit ? lights : stonework,
-      );
-      mesh.castShadow = mesh.receiveShadow = !lit;
+      const mesh = new T.Mesh(mergeGeometries(pieces), material);
+      mesh.castShadow = mesh.receiveShadow = material !== glass;
       scene.add(mesh);
     }
+  }
+  return (powered: boolean, active: boolean) => {
+    workshop.color.setHex(powered ? 0xffffff : 0x967454);
+    lantern.color.setHex(active ? 0xffffff : 0x555569);
+  };
 }

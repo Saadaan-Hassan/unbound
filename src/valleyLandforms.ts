@@ -1,7 +1,7 @@
 import * as T from "three";
 
 // The crown is a tiered spiral of tapered boughs. Uneven tips avoid circular bands.
-export function pineCrown(seed: number) {
+export function pineCrown(seed: number, branches = 52) {
   const points: number[] = [];
   const colours: number[] = [];
   const light = new T.Color(0xb2bca4);
@@ -16,8 +16,19 @@ export function pineCrown(seed: number) {
     const colour = dark.clone().lerp(light, exposure);
     for (let i = 0; i < 3; i++) colours.push(colour.r, colour.g, colour.b);
   }
-  for (let i = 0; i < 52; i++) {
-    const t = i / 52;
+  // Fill gaps between the sparse distant boughs with a shaded inner crown.
+  if (branches < 52) {
+    const apex = new T.Vector3(0, 0.98, 0);
+    const base = (i: number) =>
+      new T.Vector3(
+        0.116 * Math.cos((i * Math.PI) / 4),
+        0.26,
+        0.116 * Math.sin((i * Math.PI) / 4),
+      );
+    for (let i = 0; i < 8; i++) triangle(base(i), apex, base(i + 1), 0.41);
+  }
+  for (let i = 0; i < branches; i++) {
+    const t = i / branches;
     const y = 0.23 + t * 0.76;
     const angle = (i + seed) * 2.399963;
     const length = (1 - t) ** 0.9 * (0.155 + 0.048 * Math.sin(i * 11 + seed));
@@ -38,6 +49,7 @@ export function pineCrown(seed: number) {
     triangle(crest, tip, right, 0.68);
     triangle(base, tip, left, 0.25);
     triangle(base, right, tip, 0.34);
+    if (branches < 52) continue;
     const leftTwig = base
       .clone()
       .lerp(tip, 0.8)
