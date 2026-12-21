@@ -65,6 +65,7 @@ function contactSurface(
     return "grass";
   }
   if (c === game.solids.get("grass")) return "grass";
+  if (c === game.deck && game.street) return "metal";
   if (
     c === game.deck ||
     c === game.solids.get("sluice.2") ||

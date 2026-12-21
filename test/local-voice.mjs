@@ -27,7 +27,7 @@ try {
       native(u);
     };
   });
-  await page.goto("http://127.0.0.1:" + server.httpServer.address().port + "/");
+  await page.goto("http://127.0.0.1:" + server.httpServer.address().port + "/?valley");
   await page.waitForFunction(
     () =>
       document.title.includes("Silent Valley") &&

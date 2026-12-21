@@ -1,3 +1,5 @@
+import { Street } from "./street/world";
+import { spawn } from "./street/layout";
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V } from "three";
 import { Court, dt, identity, layer, up, vec } from "./physics";
@@ -9,7 +11,7 @@ import { Mill } from "./mill";
 import { Bridge } from "./bridge";
 import { Weight } from "./weight";
 import { Hands } from "./hands";
-import type { Motion } from "./types";
+import type { Interactable, Motion } from "./types";
 
 export interface Commands {
   yaw: number;
@@ -18,6 +20,7 @@ export interface Commands {
   take(key: string): boolean;
 }
 const radius = 0.31;
+const deckTop = (body: R.RigidBody) => body.translation().y + 0.12;
 export class Game extends Court {
   body = this.world.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0.92, 9),
@@ -28,7 +31,9 @@ export class Game extends Court {
   );
   controller = this.world.createCharacterController(0.015);
   hands = new Hands(this, this.capsule);
-  readonly loose = [...this.props];
+  readonly loose: Interactable[];
+  street?: Street;
+  private boost = 0;
   bridge?: Bridge;
   mill?: Mill;
   residents?: Residents;
@@ -51,8 +56,10 @@ export class Game extends Court {
   private buffer = 0;
   private landing = 0;
   private climb?: V;
-  constructor(valley = false) {
-    super(valley);
+  constructor(valley = false, street = false) {
+    super(valley, street);
+    if (street) this.street = new Street(this);
+    this.loose = [...this.props];
     if (this.valley) this.body.setTranslation(this.valley.spawn, true);
     if (valley) {
       this.bridge = new Bridge(this);
@@ -123,22 +130,39 @@ export class Game extends Court {
     }
     return dest;
   }
+  powerLeap(look: V, charge: number) {
+    if (!this.grounded || this.crouched || this.boost > 0) return false;
+    const direction = look.clone().setY(0).normalize();
+    this.velocity.copy(direction.multiplyScalar(5.5 + charge * 3.7));
+    this.velocity.y = 8 + charge * 3.9;
+    this.grounded = false;
+    this.grace = this.buffer = 0;
+    this.boost = 1.05;
+    return true;
+  }
   step(input: Commands) {
     this.tick++;
     this.hands.recover();
     const { x, y, z } = this.body.translation();
     if (
-      this.valley
-        ? y < -0.65 || Math.abs(x) > 70 || Math.abs(z) > 50
-        : y < -4 || Math.max(Math.abs(x), Math.abs(z)) > 15.5
+      this.street
+        ? y < -3 || Math.abs(x) > 22 || Math.abs(z) > 20
+        : this.valley
+          ? y < -0.65 || Math.abs(x) > 70 || Math.abs(z) > 50
+          : y < -4 || Math.max(Math.abs(x), Math.abs(z)) > 15.5
     ) {
       if (this.hands.held) this.hands.releaseLost(this.hands.held);
-      this.body.setTranslation(this.valley?.spawn ?? new V(0, 2.9, 9), true);
+      this.body.setTranslation(
+        this.street
+          ? new V(...spawn)
+          : (this.valley?.spawn ?? new V(0, 2.9, 9)),
+        true,
+      );
       if (this.valley) this.hands.warn("Deep water · Try the eastern ford");
       this.velocity.set(0, 0, 0);
       this.climb = undefined;
       this.grounded = false;
-      this.grace = this.buffer = 0;
+      this.grace = this.buffer = this.boost = 0;
     }
     const pos = vec(this.body.translation()),
       feet = this.feet;
@@ -172,7 +196,8 @@ export class Game extends Court {
         this.hands.warn("Move closer to the crossing, mill, cart or workshop");
       use = false;
     }
-    this.weight.update(input, this.eye, look);
+    if (this.street) use = this.street.before(input, this.eye, look, use);
+    else this.weight.update(input, this.eye, look);
     this.hands.focus = this.hands.held
       ? undefined
       : this.hands.target(this.eye, look);
@@ -227,7 +252,8 @@ export class Game extends Court {
       .multiplyScalar(axis("forward", "back"))
       .addScaledVector(new V(-f.z, 0, f.x), axis("right", "left"))
       .normalize();
-    const aiming = input.down("aim") || !!this.hands.held;
+    const aiming =
+      input.down("aim") || !!this.hands.held || !!this.street?.power.held;
     if (this.work?.grip) this.facing = this.work.grip > 0 ? 0 : Math.PI;
     else if (aiming) this.facing = -input.yaw;
     else if (dir.lengthSq()) this.facing = Math.atan2(-dir.x, -dir.z);
@@ -238,15 +264,35 @@ export class Game extends Court {
         : crouch
           ? 1.65
           : aiming
-            ? 2.8
+            ? this.street
+              ? 3.65
+              : 2.8
             : input.down("sprint")
-              ? 6.5
-              : 3.5;
+              ? this.street
+                ? 7.2
+                : 6.5
+              : this.street
+                ? 4.1
+                : 3.5;
     const v = this.velocity;
+    const acceleration = this.street
+      ? this.grounded
+        ? dir.lengthSq()
+          ? 38
+          : 52
+        : this.boost > 0
+          ? dir.lengthSq()
+            ? 5.2
+            : 1.75
+          : 14
+      : this.grounded
+        ? 30
+        : 12;
+    this.boost = Math.max(0, this.boost - dt);
     const change = dir
       .multiplyScalar(limit)
       .sub(new V(v.x, 0, v.z))
-      .clampLength(0, (this.grounded ? 30 : 12) * dt);
+      .clampLength(0, acceleration * dt);
     v.add(change);
     this.grace = this.grounded ? 0.1 : this.grace - dt;
     this.buffer = input.take("jump") ? 0.11 : this.buffer - dt;
@@ -255,16 +301,19 @@ export class Game extends Court {
       this.grounded &&
       this.ray(feet.clone().addScaledVector(up, 0.1), new V(0, -1, 0), 0.19)
         ?.collider === this.deck;
-    this.platform.setNextKinematicTranslation(new V(deckX, 0.12, -5));
+    const lift = this.street?.liftDelta(ride) ?? 0;
+    if (!this.street)
+      this.platform.setNextKinematicTranslation(new V(deckX, 0.12, -5));
     if (this.buffer > 0 && this.grace > 0 && !crouch && !this.climb) {
       if (!aiming) this.climb = this.mantle(f);
-      v.y = 5.4;
+      v.y = this.street ? 5.9 : 5.4;
       this.grace = this.buffer = 0;
     }
     v.y = Math.max(-22, v.y - 9.81 * dt);
     const delta = v.clone().multiplyScalar(dt);
 
-    if (ride) delta.x += deckX - this.platform.translation().x;
+    if (ride && !this.street) delta.x += deckX - this.platform.translation().x;
+
     if (this.climb) {
       delta.copy(this.climb).sub(pos);
       if (delta.y > 0.01) delta.set(0, delta.y, 0);
@@ -281,22 +330,30 @@ export class Game extends Court {
       Math.abs(pos.x - deckPos.x) < 1.46 &&
       Math.abs(pos.z - deckPos.z) < 1.46;
     const rideMill = this.mill?.ride;
-    const flat =
-      !!rideMill ||
-      (this.valley
-        ? feet.y < 0.025 &&
-          feet.y >= 0 &&
-          ((z > 4.5 && z < 27.5) || (z < -4.5 && z > -26.5))
-        : supported || (feet.y < 0.025 && feet.y >= 0));
+    const flat = this.street
+      ? supported && v.y <= 0
+      : !!rideMill ||
+        (this.valley
+          ? feet.y < 0.025 &&
+            feet.y >= 0 &&
+            ((z > 4.5 && z < 27.5) || (z < -4.5 && z > -26.5))
+          : supported || (feet.y < 0.025 && feet.y >= 0));
     const support =
       rideMill?.collider ??
       (supported
         ? this.deck
         : this.solids.get(this.valley ? "terrain" : "grass"));
-    const resting = flat && delta.y <= 0 && !this.climb;
+    const resting =
+      flat && (this.street ? v.y <= 0 : delta.y <= 0) && !this.climb;
     if (resting)
       delta.y =
-        (rideMill ? rideMill.top + 0.015 : supported ? 0.255 : 0.015) - feet.y;
+        (this.street
+          ? deckTop(this.platform) + lift + 0.015
+          : rideMill
+            ? rideMill.top + 0.015
+            : supported
+              ? 0.255
+              : 0.015) - feet.y;
     c.computeColliderMovement(
       this.capsule,
       delta,
@@ -319,12 +376,16 @@ export class Game extends Court {
     const ground = (resting || c.computedGrounded()) && v.y <= 0 && !this.climb;
     if (ground && !this.grounded && v.y < -2) this.landing = 0.14;
     this.landing -= dt;
-    if (ground) v.y = 0;
+    if (ground) {
+      v.y = 0;
+      this.boost = 0;
+    }
     this.grounded = ground;
     this.speed = Math.min(
       limit,
       Math.hypot(
-        moved.x - (ride ? deckX - this.platform.translation().x : 0),
+        moved.x -
+          (ride && !this.street ? deckX - this.platform.translation().x : 0),
         moved.z,
       ) / dt,
     );
@@ -342,6 +403,7 @@ export class Game extends Court {
               ? "walk"
               : "idle";
     this.world.step();
+    this.street?.after();
   }
   cameraDistance(pivot: V, back: V, max: number) {
     const hit = this.world.castShape(

@@ -1,3 +1,4 @@
+import { streetArt, streetProp } from "./street/art";
 import { sound } from "./sound";
 import { contactsUnder } from "./contacts";
 import R from "@dimforge/rapier3d-compat";
@@ -27,19 +28,29 @@ async function start() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(64, 1, 0.035, 480);
   const reticle = document.getElementById("reticle")!;
-  const input = new Input(canvas),
-    g = new Game(!(import.meta.env.DEV && location.search === "?court"));
+  const legacy = new URLSearchParams(location.search).has("valley");
+  const court = import.meta.env.DEV && location.search === "?court";
+  const street = !legacy && !court;
+  const input = new Input(canvas, street);
+  let g = new Game(legacy, street);
+  if (street) document.body.classList.add("street");
+  document.querySelector<HTMLAnchorElement>("#other-level")!.href = street
+    ? "?valley"
+    : location.pathname;
+  document.querySelector("#other-level")!.textContent = street
+    ? "Visit the Silent Valley"
+    : "Return to The Impossible Street";
   const valley = g.valley;
   const feedback = weightArt(scene, g);
   const audio = sound(g, () => input.paused);
   const dialogue = voices(g, audio.voice);
   const low = document.querySelector<HTMLInputElement>("#low")!;
   renderer.outputColorSpace = T.SRGBColorSpace;
-  if (!valley) {
+  if (court) {
     document.getElementById("recover-label")!.hidden = true;
     document.getElementById("recover-key")!.hidden = true;
   }
-  if (valley) {
+  if (valley || street) {
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
   }
@@ -59,7 +70,15 @@ async function start() {
     g.bridge && surfaces ? new BridgeArt(g.bridge, scene, surfaces) : undefined;
   const draw =
     valley && surfaces ? buildValley(scene, valley, surfaces) : undefined;
-  if (valley) {
+  if (street) {
+    input.pitch = 0.31;
+    canvas.setAttribute(
+      "aria-label",
+      "The Impossible Street. WASD moves. Click to grab. Escape opens controls.",
+    );
+    document.querySelector("#intro")!.innerHTML =
+      '<span id="look">Drag to aim</span> · <kbd>Click</kbd> Grab · <kbd>WASD</kbd> Move';
+  } else if (valley) {
     input.pitch = 0.19;
     document
       .querySelector("canvas")!
@@ -72,26 +91,37 @@ async function start() {
       "aria-label",
       "Practice court. WASD moves, E interacts, Escape opens controls.",
     );
-  document.title = valley
-    ? "UNBOUND · The Silent Valley"
-    : "UNBOUND · The Court";
+  document.title = street
+    ? "UNBOUND · The Impossible Street"
+    : valley
+      ? "UNBOUND · The Silent Valley"
+      : "UNBOUND · The Court";
   const hud = document.createElement("pre");
   hud.hidden = true;
   if (import.meta.env.DEV) document.body.append(hud);
 
-  const art = makeArt(scene, valley ? [] : blocks);
+  const streetView = street ? streetArt(scene) : undefined;
+  const art = makeArt(scene, court ? blocks : []);
+  const streetNodes = new Map<number, T.Object3D>();
+  const charge = document.querySelector<HTMLMeterElement>("#charge")!;
+  const streetStatus = document.querySelector<HTMLElement>("#street-status")!;
   const objects = [
-    { body: g.platform, node: art.platform },
+    { body: g.platform, node: streetView?.platform ?? art.platform },
     ...g.loose.map((p) => ({
       body: p.body,
-      node: valley ? cargoArt(scene, p) : art.prop(p.material),
+      node: street
+        ? streetProp(scene, p)
+        : valley
+          ? cargoArt(scene, p)
+          : art.prop(p.material),
     })),
   ].map((o) => ({
     ...o,
     prev: vec(o.body.translation()),
     rot: new T.Quaternion().copy(o.body.rotation()),
   }));
-  const shadows = contactsUnder(scene, g, art.hero, objects.slice(1));
+  const shadows = contactsUnder(scene, () => g, art.hero, objects.slice(1));
+  for (const o of objects) streetNodes.set(o.body.handle, o.node);
   let redrawPausedFrame = false;
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, low.checked ? 1 : 1.5));
@@ -114,6 +144,7 @@ async function start() {
     Object.defineProperty(window, "court", {
       get: () =>
         structuredClone({
+          street: g.street?.snapshot(),
           sound: audio.snapshot(),
           graphics: {
             low: low.checked,
@@ -159,10 +190,13 @@ async function start() {
             pos: p.body.translation(),
             mass: p.body.mass(),
             rot: p.body.rotation(),
+            vel: p.body.linvel(),
           })),
           platform: g.platform.translation(),
           camera: camera.position,
           distance,
+          bodyCount: g.world.bodies.len(),
+          colliderCount: g.world.colliders.len(),
           yaw: input.yaw,
           pitch: input.pitch,
         }),
@@ -183,7 +217,24 @@ async function start() {
     }
     if (import.meta.env.DEV && input.take("reset")) location.reload();
     if (import.meta.env.DEV && input.take("court"))
-      location.search = valley ? "?court" : "";
+      location.search = court ? "?valley" : "?court";
+    if (street && input.take("scenario-reset")) {
+      const next = new Game(false, true);
+      audio.reset(next);
+      g.world.free();
+      g = next;
+      streetNodes.clear();
+      objects.forEach((o, i) => {
+        o.body = i === 0 ? next.platform : next.loose[i - 1].body;
+        o.prev.copy(o.body.translation());
+        o.rot.copy(o.body.rotation());
+        streetNodes.set(o.body.handle, o.node);
+      });
+      input.recenter(0.31);
+      art.hero.rotation.y = 0;
+      previous = g.feet;
+      acc = 0;
+    }
     if (import.meta.env.DEV && input.take("hud")) hud.hidden = !hud.hidden;
     acc += elapsed;
     while (acc >= dt) {
@@ -234,7 +285,7 @@ async function start() {
     const aimPoint = pivot.clone().addScaledVector(back, -2.1);
     const arm = back
       .clone()
-      .multiplyScalar(input.down("aim") ? 2.45 : 3.85)
+      .multiplyScalar(input.down("aim") ? 2.45 : street ? 3.45 : 3.85)
       .addScaledVector(
         new T.Vector3(Math.cos(input.yaw), 0, Math.sin(input.yaw)),
         1.15,
@@ -268,7 +319,7 @@ async function start() {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     // Shoulder parallax matters when selecting a receiver across the room.
-    const target = g.weight.target;
+    const target = g.street?.power.target ?? g.weight.target;
     const point = target
       ? vec(target.body.translation()).project(camera)
       : aimPoint.project(camera);
@@ -321,8 +372,50 @@ async function start() {
             : "";
     const area =
       g.bridge?.hint || g.mill?.hint || g.orchard?.hint || g.work?.hint;
-    feedback(input.reduced, placing === area ? "" : area);
-    input.prompt(placing || g.conversation?.prompt || g.hands.prompt);
+    if (g.street) {
+      const s = g.street,
+        power = s.power;
+      streetView!.update(
+        s,
+        g.eye,
+        hero,
+        streetNodes,
+        g.tick,
+        input.reduced,
+        g.props,
+      );
+      reticle.dataset.mode = power.held || power.target ? "receiver" : "";
+      charge.value = power.charge;
+      const state =
+        s.cartState === "collision"
+          ? "Goods scattered"
+          : s.cartState === "safe"
+            ? "Cart clear of the goods"
+            : s.cartState === "caught"
+              ? "Cart caught · Hold or move it clear"
+              : s.cartState === "rolling"
+                ? "Cart rolling downhill"
+                : "";
+      const status = [
+        state,
+        s.delivered ? "Deliveries " + s.delivered + " / 3" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      if (streetStatus.textContent !== status)
+        streetStatus.textContent = status;
+      input.prompt(power.prompt || s.hint || g.hands.prompt);
+      const lastEvent = s.events.at(-1);
+      if (
+        lastEvent?.kind === "runaway" &&
+        g.tick - lastEvent.tick < 45 &&
+        !power.held
+      )
+        input.prompt("Runaway cart · Aim at the cart and press Q");
+    } else {
+      feedback(input.reduced, placing === area ? "" : area);
+      input.prompt(placing || g.conversation?.prompt || g.hands.prompt);
+    }
     renderer.render(scene, camera);
     redrawPausedFrame = false;
   });
@@ -330,5 +423,5 @@ async function start() {
 start().catch((err) => {
   console.error(err);
   document.body.textContent =
-    "Unable to start the court. Enable WebGL 2 and WebAssembly, then reload.";
+    "Unable to start UNBOUND. Enable WebGL 2 and WebAssembly, then reload.";
 });

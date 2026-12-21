@@ -19,7 +19,10 @@ export class Mixer {
   );
   private listener: Point = { x: 0, y: 0, z: 0 };
   private yaw = 0;
-  private live = 0;
+  private active = new Set<AudioScheduledSourceNode>();
+  stopTransient() {
+    for (const node of this.active) node.stop();
+  }
   private meter = import.meta.env.DEV
     ? this.context.createAnalyser()
     : undefined;
@@ -49,7 +52,7 @@ export class Mixer {
     this.meter?.getFloatTimeDomainData(this.samples);
     return {
       state: this.context.state,
-      live: this.live,
+      live: this.active.size,
       master: this.master.gain.value,
       rms: Math.sqrt(
         this.samples.reduce((sum, v) => sum + v * v, 0) / this.samples.length,
@@ -146,7 +149,7 @@ export class Mixer {
     bus: Bus = "effects",
   ) {
     const { gain, pan } = this.space(p, bus === "environment" ? 16 : 6);
-    if (this.live >= 24 || gain * level < 0.0005) return;
+    if (this.active.size >= 24 || gain * level < 0.0005) return;
     const c = this.context,
       s = this.source(from, noise),
       amp = c.createGain(),
@@ -158,9 +161,9 @@ export class Mixer {
     amp.gain.linearRampToValueAtTime(level * gain, t + 0.006);
     amp.gain.exponentialRampToValueAtTime(0.00001, t + length);
     s.out.connect(amp).connect(side).connect(this.buses[bus]);
-    this.live++;
+    this.active.add(s.node);
     s.node.onended = () => {
-      this.live--;
+      this.active.delete(s.node);
       s.node.disconnect();
       s.out.disconnect();
       amp.disconnect();

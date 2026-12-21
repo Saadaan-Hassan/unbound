@@ -17,7 +17,7 @@ page.on("response", (response) => {
     errors.push(String(response.status()) + " " + response.url());
 });
 try {
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
+  await page.goto(baseUrl + "?valley", { waitUntil: "networkidle" });
   await page.waitForFunction(() => window.court?.tick >= 30);
   await page.screenshot({ path: evidence("responsiveness-ridge.png") });
   report.renderer = await page.evaluate(() => {

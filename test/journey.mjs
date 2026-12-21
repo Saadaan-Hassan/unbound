@@ -21,7 +21,7 @@ async function press(k, n = 8) {
   await key.press(k);
   await wait(n);
 }
-async function start(path = "") {
+async function start(path = "?valley") {
   await page.goto(baseUrl + path);
   await page.waitForFunction(() => window.court?.tick > 24);
 }

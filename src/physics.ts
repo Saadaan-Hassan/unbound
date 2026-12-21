@@ -6,6 +6,7 @@ import { fixtures, ground } from "./terrain";
 import { cargo } from "./cargo";
 import { Valley } from "./valley";
 import { blocks } from "./court";
+import { streetBlocks } from "./street/layout";
 import type { Interactable, XYZ } from "./types";
 export const dt = 1 / 60;
 // Membership in high bits, accepted layers in low bits.
@@ -30,7 +31,9 @@ export class Court {
   solids = new Map<string, R.Collider>();
   props: Interactable[] = [];
   valley?: Valley;
-  constructor(valley = false) {
+  readonly streetMode: boolean;
+  constructor(valley = false, street = false) {
+    this.streetMode = street;
     if (valley) {
       this.deck.setEnabled(false);
       const mesh = R.ColliderDesc.trimesh(
@@ -49,7 +52,11 @@ export class Court {
       center,
       size: [w, h, d],
       tilt = 0,
-    } of valley ? [...structures, ...obstacles, ...fixtures] : blocks) {
+    } of street
+      ? streetBlocks
+      : valley
+        ? [...structures, ...obstacles, ...fixtures]
+        : blocks) {
       const desc = R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
         .setTranslation(...center)
         .setRotation(new Q().setFromAxisAngle(new V(1, 0, 0), tilt))
@@ -62,6 +69,7 @@ export class Court {
       this.world.step();
       return;
     }
+    if (street) return;
     this.add("parcel", [0, 0.36, 7], 12);
     this.add("chest", [-3, 0.36, 8], 18);
     this.add("box", [3, 0.36, -2], 9);

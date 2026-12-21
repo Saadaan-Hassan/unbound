@@ -1,4 +1,4 @@
-const bindings: Record<string, string> = {
+const defaultBindings: Record<string, string> = {
   KeyW: "forward",
   KeyS: "back",
   KeyA: "left",
@@ -43,12 +43,20 @@ export class Input {
   private edges = new Set<string>();
   private hint = el("hint");
 
+  private bindings = defaultBindings;
+
   down(action: string) {
-    for (const key of this.keys) if (bindings[key] === action) return true;
+    for (const key of this.keys) if (this.bindings[key] === action) return true;
     return false;
   }
   take(action: string) {
     return this.edges.delete(action);
+  }
+  recenter(pitch: number) {
+    this.yaw = 0;
+    this.pitch = pitch;
+    this.keys.clear();
+    this.edges.clear();
   }
   prompt(text: string) {
     if (this.hint.textContent !== text) {
@@ -57,12 +65,26 @@ export class Input {
     }
   }
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, street = false) {
+    const bindings = (this.bindings = street
+      ? {
+          ...defaultBindings,
+          Mouse0: "vector-grab",
+          Mouse2: "vector-throw",
+          KeyG: "vector-grab",
+          KeyZ: "vector-tilt",
+          KeyT: "vector-throw",
+          KeyB: "scenario-reset",
+          BracketLeft: "pull",
+          BracketRight: "push",
+        }
+      : defaultBindings);
     const panel = document.querySelector("dialog")!;
     const sensitivity = input("sensitivity"),
       fov = input("fov"),
       invert = input("invert"),
       reduced = input("reduced");
+    const dragLook = input("drag-look");
     reduced.checked = this.reduced;
     const update = () => {
       this.fov = fov.valueAsNumber;
@@ -95,7 +117,12 @@ export class Input {
     if (dragOnly) fallback();
     document.addEventListener("pointerlockerror", fallback);
     const lock = () => {
-      if (dragOnly || document.pointerLockElement === canvas) return;
+      if (
+        dragOnly ||
+        (street && dragLook.checked) ||
+        document.pointerLockElement === canvas
+      )
+        return;
       try {
         canvas.requestPointerLock()?.catch(fallback);
       } catch {
@@ -132,7 +159,10 @@ export class Input {
         : "Click or drag to look";
     });
     const press = (key: string) => {
-      const action = bindings[key];
+      const action =
+        street && key === "KeyF" && this.down("sprint")
+          ? "confirm-self"
+          : bindings[key];
       if (!this.down(action)) this.edges.add(action);
       this.keys.add(key);
       if (action === "forward" || action === "interact")
@@ -170,8 +200,8 @@ export class Input {
       if (e.button === 0 && dragging) {
         dragging = false;
         if (travel < 4 && !this.paused) {
-          if (dragOnly) this.edges.add("toss");
-          else lock();
+          if (dragOnly || street) this.edges.add(bindings.Mouse0);
+          if (!dragOnly) lock();
         }
       }
     });
@@ -193,7 +223,8 @@ export class Input {
       "wheel",
       (e) => {
         e.preventDefault();
-        if (!this.paused) this.edges.add("rotate");
+        if (!this.paused && e.deltaY !== 0)
+          this.edges.add(street ? (e.deltaY > 0 ? "pull" : "push") : "rotate");
       },
       { passive: false },
     );

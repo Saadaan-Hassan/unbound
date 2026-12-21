@@ -31,7 +31,7 @@ class Soundscape {
   private tooth = 0;
   private lastAmbient = 0;
   private landed = false;
-  private impacts: Impacts;
+  private impacts?: Impacts;
   stats = {
     river: 0,
     axle: 0,
@@ -45,7 +45,27 @@ class Soundscape {
     inside: false,
   };
   constructor(private g: Game) {
-    this.impacts = new Impacts(g);
+    if (!g.street) this.impacts = new Impacts(g);
+  }
+  reset(g: Game) {
+    this.g = g;
+    this.held = this.marked = this.receiver = "";
+    this.snapped = this.tooth = this.lastAmbient = 0;
+    this.landed = false;
+    this.impacts = g.street ? undefined : new Impacts(g);
+    this.mix.stopTransient();
+    Object.assign(this.stats, {
+      river: 0,
+      axle: 0,
+      tether: 0,
+      steps: 0,
+      landings: 0,
+      hits: 0,
+      pickups: 0,
+      drops: 0,
+      surface: "",
+      inside: false,
+    });
   }
   private strike(
     p: Point,
@@ -70,7 +90,47 @@ class Soundscape {
     const g = this.g,
       m = this.mix,
       feet = g.feet;
-    for (const hit of this.impacts.sample()) {
+    for (const event of g.street?.events.slice(-12) ?? []) {
+      if (event.tick !== g.tick) continue;
+      switch (event.kind) {
+        case "runaway":
+          m.play(event.at, 370, 260, 0.33, 0.16);
+          break;
+        case "grab":
+          m.play(event.at, 240, 510, 0.17, 0.105);
+          break;
+        case "release":
+          m.play(event.at, 280, 150, 0.15, 0.07);
+          break;
+        case "throw":
+        case "redirect":
+          m.play(event.at, 410, 78, 0.29, 0.15, true);
+          break;
+        case "capture":
+          m.play(event.at, 570, 112, 0.44, 0.16);
+          break;
+        case "leap":
+          m.play(event.at, 120, 470, 0.28, 0.15);
+          break;
+        case "delivery":
+          m.play(event.at, 360, 720, 0.24, 0.085);
+          break;
+        case "impact":
+        case "impact-heavy": {
+          const [object, surface] = event.id!.split(":") as [Surface, Surface];
+          this.strike(
+            event.at,
+            surface,
+            event.kind === "impact-heavy" ? 0.125 : 0.055,
+            1,
+            object,
+          );
+          this.stats.hits++;
+          break;
+        }
+      }
+    }
+    for (const hit of this.impacts?.sample() ?? []) {
       const weight = Math.cbrt(Math.max(1, hit.mass) / 12);
       this.strike(
         hit.position,
@@ -134,7 +194,7 @@ class Soundscape {
         1 + (this.stats.steps++ % 2 ? 0.06 : -0.06),
       );
     }
-    const target = g.weight.receiver;
+    const target = g.street?.power.held ?? g.weight.receiver;
     this.stats.tether = this.tether(
       target?.body ? 0.019 : 0,
       target?.body.translation(),
@@ -268,6 +328,10 @@ export function sound(g: Game, paused: () => boolean) {
     if (!e.persisted && audio) void audio.mix.context.close();
   });
   return {
+    reset: (next: Game) => {
+      g = next;
+      audio?.reset(next);
+    },
     quiet,
     step: () => {
       audio?.step();

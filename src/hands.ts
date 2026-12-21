@@ -36,6 +36,7 @@ export class Hands {
       return "E  Pick berry";
     if (this.focus) {
       const name =
+        this.focus.label ??
         this.focus.kind ??
         (this.focus.material === "rock" ? "boulder" : "crate");
       return this.focus.kind === "cart"
@@ -210,17 +211,22 @@ export class Hands {
       if (
         y < -4 ||
         y > 25 ||
-        (this.court.valley
-          ? y < -1 || Math.abs(x) > 70 || Math.abs(z) > 50
-          : Math.max(Math.abs(x), Math.abs(z)) > 15.5)
+        (this.court.streetMode
+          ? Math.abs(x) > 23 || Math.abs(z) > 21
+          : this.court.valley
+            ? y < -1 || Math.abs(x) > 70 || Math.abs(z) > 50
+            : Math.max(Math.abs(x), Math.abs(z)) > 15.5)
       ) {
         this.releaseLost(p);
         continue;
       }
       if (vec(b.angvel()).length() > 12)
         b.setAngvel(vec(b.angvel()).setLength(12), true);
-      if (vec(b.linvel()).length() > 18)
-        b.setLinvel(vec(b.linvel()).setLength(18), true);
+      if (vec(b.linvel()).length() > (this.court.streetMode ? 22 : 18))
+        b.setLinvel(
+          vec(b.linvel()).setLength(this.court.streetMode ? 22 : 18),
+          true,
+        );
     }
   }
   releaseLost(p: Interactable) {

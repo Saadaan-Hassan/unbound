@@ -303,3 +303,40 @@ body:has(#captions:checked) #speech {
   font-size: clamp(20px, 2vw, 25px);
   max-width: min(88vw, 44rem);
 }
+
+body:not(.street) .street-only,
+body.street .legacy-controls {
+  display: none;
+}
+#street-hud {
+  position: fixed;
+  top: 18px;
+  right: 19px;
+  text-align: right;
+  color: #fff6de;
+  text-shadow:
+    0 1px 4px #091421,
+    0 0 8px #182531;
+  pointer-events: none;
+}
+#street-hud label {
+  justify-content: end;
+  font-size: 13px;
+}
+#charge {
+  width: clamp(75px, 12vw, 136px);
+  height: 12px;
+}
+#charge::-webkit-meter-optimum-value {
+  background: #80e5cb;
+}
+#street-status {
+  font-size: 13px;
+}
+#other-level {
+  display: block;
+  color: var(--gold);
+  text-align: center;
+  margin-top: 14px;
+  font-size: 14px;
+}

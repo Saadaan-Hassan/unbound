@@ -18,7 +18,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
     console.log(m.text().slice(0, 160));
   });
-  await page.goto(baseUrl);
+  await page.goto(baseUrl + "?valley");
   await page.waitForFunction(() => window.court?.tick > 12, null, {
     timeout: 8000,
   });

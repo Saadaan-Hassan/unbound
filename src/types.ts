@@ -12,6 +12,7 @@ export interface PhysicsEntity {
   collider: R.Collider;
 }
 export interface Interactable extends PhysicsEntity {
+  label?: string;
   kind?:
     | "cart"
     | "crate"

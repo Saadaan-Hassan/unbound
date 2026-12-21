@@ -6,7 +6,7 @@ import type { Game } from "./game";
 // slopes and moving decks. Fade out in flight and omit distant cargo.
 export function contactsUnder(
   scene: T.Scene,
-  g: Game,
+  game: () => Game,
   hero: T.Object3D,
   objects: { node: T.Object3D }[],
 ) {
@@ -33,6 +33,7 @@ export function contactsUnder(
     front = new T.Vector3(0, 0, 1),
     down = new T.Vector3(0, -1, 0);
   return () => {
+    const g = game();
     batch.count = 0;
     for (let i = -1; i < objects.length; i++) {
       const p = g.loose[i];
