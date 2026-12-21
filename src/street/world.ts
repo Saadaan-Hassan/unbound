@@ -37,7 +37,7 @@ export class Street {
   readonly power: VectorOverride;
   readonly events: Event[] = [];
   readonly people: Resident[] = [
-    this.resident("Delivery worker", [-7.8, 0, 4.6], [-7.8, 0, -0.8]),
+    this.resident("Delivery worker", [-8.1, 0, 2.8], [-8.1, 0, -5.3]),
     this.resident("Barista", [8.3, 0.12, -5.9], [8.3, 0.12, -1.4]),
     this.resident("Site worker", [15.8, 0.12, -12.2], [17.1, 0.12, -7.6]),
   ];
@@ -55,6 +55,7 @@ export class Street {
   private inspected = false;
   private cartBraked = false;
   private observedCartImpact = false;
+  private clearTicks = 0;
 
   constructor(private g: Game) {
     g.body.setTranslation(new V(...spawn), true);
@@ -343,20 +344,48 @@ export class Street {
     g.platform.setNextKinematicTranslation(pos.add(motion));
     return dy;
   }
+  private countDelivery() {
+    const g = this.g;
+    const pending = new Set(
+      g.props.filter((p) => {
+        const at = p.body.translation();
+        return (
+          p !== g.hands.held &&
+          p !== this.power.held &&
+          p !== this.power.captured &&
+          Math.abs(at.x + 12.4) < 2.65 &&
+          Math.abs(at.z - 5.1) < 2.34 &&
+          at.y > 1.2 &&
+          at.y < 4 &&
+          vec(p.body.linvel()).length() < 0.35 &&
+          vec(p.body.angvel()).length() < 1.5
+        );
+      }),
+    );
+    const supports = [g.solids.get("loading-deck")!];
+    let count = 0;
+    for (const support of supports) {
+      for (const p of pending) {
+        const parts = p.parts ?? [p.collider];
+        if (
+          !parts.some(
+            (part) =>
+              (support.contactCollider(part, 0.012)?.normal1.y ?? 0) > 0.6,
+          )
+        )
+          continue;
+        pending.delete(p);
+        supports.push(...parts);
+        if (p.id.startsWith("parcel-")) count++;
+      }
+    }
+    return count;
+  }
+
   after() {
     const g = this.g;
     this.peak = Math.max(this.peak, g.feet.y);
-    const cargo = g.props.filter(
-      (p) =>
-        p.id.startsWith("parcel-") &&
-        p !== g.hands.held &&
-        p !== this.power.held &&
-        p !== this.power.captured &&
-        Math.abs(p.body.translation().x + 12.4) < 2.65 &&
-        Math.abs(p.body.translation().z - 5.1) < 2.34 &&
-        Math.abs(p.body.translation().y - 1.55) < 0.12 &&
-        vec(p.body.linvel()).length() < 0.35,
-    ).length;
+    const cargo = this.countDelivery();
     if (cargo === 3 && this.delivered !== 3) {
       this.resolved.add("Impossible delivery");
       this.emit("delivery", new V(-12.4, 1.4, 5.1));
@@ -390,25 +419,23 @@ export class Street {
           )
             this.observedCartImpact = true;
         });
+      const movedOffLane =
+        Math.abs(p.x + 4.6) > 2.6 &&
+        vec(cart.linvel()).length() < 1 &&
+        this.power.held !== this.cart;
+      this.clearTicks = movedOffLane ? this.clearTicks + 1 : 0;
       if (this.cartState !== "collision") {
         if (stackMoved && this.observedCartImpact && p.z < -4)
           this.cartState = "collision";
-        else if (
-          Math.abs(p.x + 4.6) > 2.6 &&
-          !stackMoved &&
-          vec(cart.linvel()).length() < 1 &&
-          this.power.held !== this.cart
-        )
-          this.cartState = "safe";
+        else if (this.clearTicks >= 12 || p.z < -9.65) this.cartState = "safe";
         else if (
           this.power.captured === this.cart &&
           p.z > -5.85 &&
-          !stackMoved &&
           this.cartState !== "safe"
-        )
+        ) {
           this.cartState = "caught";
-        if (vec(cart.linvel()).length() < 0.75) this.cartBraked = true;
-        else if (
+          if (vec(cart.linvel()).length() < 0.75) this.cartBraked = true;
+        } else if (
           this.cartState === "caught" &&
           this.power.captured !== this.cart &&
           !this.cartBraked
@@ -439,14 +466,17 @@ export class Street {
     const g = this.g;
     for (const person of this.people) {
       const eye = person.position.clone().addScaledVector(up, 1.45);
-      const canSee = (point: V, range: number) => {
+      const canSee = (point: V, range: number, body?: R.RigidBody) => {
         const direction = point.clone().sub(eye);
         const distance = direction.length();
-        return (
-          distance < range &&
-          (distance < 0.5 ||
-            !g.ray(eye, direction.normalize(), distance - 0.48))
+        if (distance >= range) return false;
+        if (distance < 0.5) return true;
+        const hit = g.ray(
+          eye,
+          direction.normalize(),
+          distance - (body ? 0 : 0.22),
         );
+        return !hit || (!!body && hit.collider.parent() === body);
       };
       const nearby = this.events
         .slice(-12)
@@ -458,14 +488,18 @@ export class Street {
               e.kind.startsWith("impact") ||
               e.kind === "delivery" ||
               e.kind === "grab") &&
-            canSee(e.at, e.kind === "leap" ? 8 : 6),
+            canSee(
+              e.at,
+              e.kind === "leap" ? 8 : e.kind === "delivery" ? 7 : 6,
+              g.props.find((p) => p.id === e.id)?.body,
+            ),
         );
       const floating = this.power.held ?? this.power.captured;
       const raised =
         floating &&
         vec(floating.body.translation()).distanceTo(eye) < 5 &&
         floating.body.translation().y > person.position.y + 1 &&
-        canSee(vec(floating.body.translation()), 5);
+        canSee(vec(floating.body.translation()), 5, floating.body);
       if (
         (nearby && nearby.tick === g.tick) ||
         (!nearby && raised && person.until <= g.tick)
@@ -506,7 +540,24 @@ export class Street {
       );
       if (block || g.feet.distanceTo(person.position) < 0.65) {
         person.mode = "avoiding";
-        person.until = g.tick + 35;
+        person.until = g.tick + 13;
+        for (const sign of [-1, 1]) {
+          const side = new V(-f.z * sign, 0, f.x * sign);
+          const start = person.position.clone().addScaledVector(up, 0.44);
+          if (g.ray(start, side, 0.8)) continue;
+          const next = person.position.clone().addScaledVector(side, 0.27);
+          const floor = g.ray(
+            next.clone().addScaledVector(up, 0.25),
+            down,
+            0.43,
+          );
+          if (!floor || g.feet.distanceTo(next) < 0.62) continue;
+          next.y += 0.25 - floor.timeOfImpact;
+          if (Math.abs(next.y - person.position.y) > 0.17) continue;
+          person.position.copy(next);
+          person.facing = Math.atan2(-side.x, -side.z);
+          break;
+        }
         continue;
       }
       person.mode = "walking";

@@ -32,6 +32,7 @@ try {
   const url = `http://127.0.0.1:${address.port}/`;
   console.log("Game at", url, "Evidence in", directory);
   for (const script of [
+    "street",
     "responsiveness",
     "presentation",
     "browser",

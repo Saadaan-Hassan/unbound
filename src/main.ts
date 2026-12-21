@@ -394,7 +394,7 @@ async function start() {
             : s.cartState === "caught"
               ? "Cart caught · Hold or move it clear"
               : s.cartState === "rolling"
-                ? "Cart rolling downhill"
+                ? "Cart rolling · Aim at it and press Q"
                 : "";
       const status = [
         state,
@@ -404,7 +404,21 @@ async function start() {
         .join(" · ");
       if (streetStatus.textContent !== status)
         streetStatus.textContent = status;
-      input.prompt(power.prompt || s.hint || g.hands.prompt);
+      const local = s.hint;
+      const carryHint =
+        g.hands.held ||
+        (g.hands.focus && !power.held && g.hands.canLift(g.hands.focus));
+      input.prompt(
+        power.held
+          ? power.prompt
+          : g.hands.held
+            ? "E  Set down · X Rotate · Hold V Lower"
+            : local && (power.target?.id === "cart" || !power.target)
+              ? local
+              : [power.prompt, carryHint ? "E  Carry" : ""]
+                  .filter(Boolean)
+                  .join(" · "),
+      );
       const lastEvent = s.events.at(-1);
       if (
         lastEvent?.kind === "runaway" &&

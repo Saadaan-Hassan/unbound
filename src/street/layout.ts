@@ -61,6 +61,24 @@ box("chain-ramp", [12.1, 0.52, -12], [2.3, 0.2, 4], concrete, -0.24);
 box("chain-post", [14.45, 1.6, -13.5], [0.38, 3, 0.38], 0xd0a751);
 box("chain-cross", [12.2, 3.15, -13.5], [4.75, 0.25, 0.29], 0xd0a751);
 
+// The visual cross section and the convex collision hull share the same corners.
+export function rampSection(block: Block): [number, number][] {
+  const [, y, z] = block.center;
+  const [, h, d] = block.size;
+  const angle = block.tilt ?? 0;
+  const floor = block.id === "street-slope" ? -0.02 : 0.08;
+  const point = (side: number): [number, number] => [
+    z + (Math.sin(angle) * h) / 2 + (Math.cos(angle) * side * d) / 2,
+    Math.max(
+      floor + 0.004,
+      y + (Math.cos(angle) * h) / 2 - (Math.sin(angle) * side * d) / 2,
+    ),
+  ];
+  const near = point(1),
+    far = point(-1);
+  return [[near[0], floor], near, far, [far[0], floor]];
+}
+
 export interface PropSpec {
   id: string;
   label: string;

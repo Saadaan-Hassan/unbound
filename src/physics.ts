@@ -6,7 +6,7 @@ import { fixtures, ground } from "./terrain";
 import { cargo } from "./cargo";
 import { Valley } from "./valley";
 import { blocks } from "./court";
-import { streetBlocks } from "./street/layout";
+import { rampSection, streetBlocks } from "./street/layout";
 import type { Interactable, XYZ } from "./types";
 export const dt = 1 / 60;
 // Membership in high bits, accepted layers in low bits.
@@ -47,21 +47,38 @@ export class Court {
       );
     }
     this.world.timestep = dt;
-    for (const {
-      id,
-      center,
-      size: [w, h, d],
-      tilt = 0,
-    } of street
+    const layout = street
       ? streetBlocks
       : valley
         ? [...structures, ...obstacles, ...fixtures]
-        : blocks) {
-      const desc = R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
-        .setTranslation(...center)
-        .setRotation(new Q().setFromAxisAngle(new V(1, 0, 0), tilt))
-        .setCollisionGroups(layer.solid);
-      this.solids.set(id, this.world.createCollider(desc));
+        : blocks;
+    for (const block of layout) {
+      const {
+        id,
+        center,
+        size: [w, h, d],
+        tilt = 0,
+      } = block;
+      const desc =
+        street && tilt
+          ? R.ColliderDesc.convexHull(
+              new Float32Array(
+                [-1, 1].flatMap((side) =>
+                  rampSection(block).flatMap(([z, y]) => [
+                    center[0] + (side * w) / 2,
+                    y,
+                    z,
+                  ]),
+                ),
+              ),
+            )!
+          : R.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
+              .setTranslation(...center)
+              .setRotation(new Q().setFromAxisAngle(new V(1, 0, 0), tilt));
+      this.solids.set(
+        id,
+        this.world.createCollider(desc.setCollisionGroups(layer.solid)),
+      );
     }
     if (valley) {
       this.props = cargo(this.world);

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { part } from "../art";
 import type { Interactable, XYZ } from "../types";
-import { props, streetBlocks } from "./layout";
+import { props, rampSection, streetBlocks } from "./layout";
 import { wheels, type Street } from "./world";
 
 const cube = new T.BoxGeometry();
@@ -176,23 +176,16 @@ export function streetArt(scene: T.Scene) {
   scene.add(sun, new T.HemisphereLight(0xdceeff, 0xa79078, 1.43));
   const world = part(scene);
   for (const block of streetBlocks) {
-    world.box(block.color, block.size, block.center, 0, block.tilt);
-    if (!block.tilt) continue;
+    if (!block.tilt) {
+      world.box(block.color, block.size, block.center);
+      continue;
+    }
     const [x, y, z] = block.center,
-      [w, h, d] = block.size;
+      [w] = block.size;
     const angle = block.tilt;
-    const point = (sign: number) => [
-      y + (Math.cos(angle) * h) / 2 - (Math.sin(angle) * sign * d) / 2,
-      z + (Math.sin(angle) * h) / 2 + (Math.cos(angle) * sign * d) / 2,
-    ];
-    const [nearHeight, near] = point(1),
-      [farHeight, far] = point(-1);
-    const ground = block.id === "street-slope" ? 0 : 0.1;
-    const contour = new T.Shape();
-    contour.moveTo(near, ground);
-    contour.lineTo(near, Math.max(ground + 0.004, nearHeight));
-    contour.lineTo(far, Math.max(ground + 0.004, farHeight));
-    contour.lineTo(far, ground);
+    const contour = new T.Shape(
+      rampSection(block).map(([z, y]) => new T.Vector2(z, y)),
+    );
     contour.closePath();
     const fill = new T.ExtrudeGeometry(contour, {
       depth: w,
