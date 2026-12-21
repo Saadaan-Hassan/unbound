@@ -7,6 +7,7 @@ export type Surface = "wood" | "stone" | "grass" | "mud" | "water" | "metal";
 type Point = { x: number; y: number; z: number };
 type Impact = {
   position: Point;
+  object: Surface;
   surface: Surface;
   strength: number;
   mass: number;
@@ -29,11 +30,37 @@ export function surfaceAt(game: Game, position: Point): Surface {
     new V(0, -1, 0),
     0.85,
   );
-  const c = hit?.collider;
+  const y = hit ? position.y + 0.25 - hit.timeOfImpact : position.y;
+  return contactSurface(game, hit?.collider, {
+    x: position.x,
+    y,
+    z: position.z,
+  });
+}
+
+// These thin finish layers in structures.ts share the terrain collider.
+export function plankFloor({ x, z }: Point) {
+  return (
+    (Math.abs(x - 32) < 3.8 && z < 22 && z > 15) ||
+    (Math.abs(x + 26) < 3.8 && z < -16 && z > -23) ||
+    (Math.abs(x + 35) < 2.8 && z < 22 && z > 17)
+  );
+}
+
+function contactSurface(
+  game: Game,
+  c: R.Collider | undefined,
+  p: Point,
+): Surface {
   if (!c || c === game.solids.get("terrain")) {
-    if (game.valley && Math.abs(position.z) < 5.15) {
-      const floor = hit ? position.y + 0.25 - hit.timeOfImpact : position.y;
-      return floor < -0.15 ? "water" : "mud";
+    if (game.valley) {
+      if (Math.abs(p.z) < 5.15) return p.y < -0.15 ? "water" : "mud";
+      if (plankFloor(p)) return "wood";
+      if (
+        (p.x > 25.5 && p.x < 39.5 && Math.abs(p.z - 25) < 2.5) ||
+        (Math.abs(p.x) < 4.5 && p.z < -40 && p.z > -47.25)
+      )
+        return "stone";
     }
     return "grass";
   }
@@ -137,7 +164,11 @@ export class Impacts {
                 other: other?.prop,
                 event: {
                   position: { x: point.x, y: point.y, z: point.z },
-                  surface: material(source),
+                  object: material(source),
+                  surface:
+                    source === p
+                      ? contactSurface(this.game, c, point)
+                      : material(p),
                   strength,
                   mass: source.mass,
                 },

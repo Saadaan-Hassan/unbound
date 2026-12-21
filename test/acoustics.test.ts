@@ -21,6 +21,8 @@ test("support ray distinguishes terrain, shallow water and solid crossings", () 
   assert.equal(surfaceAt(g, new V(10, 0, 10)), "grass");
   assert.equal(surfaceAt(g, new V(0, 0.22, 4)), "stone");
   assert.equal(surfaceAt(g, new V(-31, 0.23, -12)), "wood");
+  assert.equal(surfaceAt(g, new V(-26, 0, -18)), "wood");
+  assert.equal(surfaceAt(g, new V(32, 0, 24)), "stone");
   assert.equal(surfaceAt(g, new V(7, 6.1, 38)), "metal");
   g.world.free();
 });
@@ -32,7 +34,8 @@ test("a dropped parcel has one wood impact, then stays quiet until dropped again
   p.body.setTranslation(new V(0, 2, 7), true);
   const hits = run(g, impacts, 120);
   assert.equal(hits.length, 1);
-  assert.equal(hits[0].surface, "wood");
+  assert.equal(hits[0].object, "wood");
+  assert.equal(hits[0].surface, "grass");
   assert.equal(hits[0].mass, 12);
   assert.ok(hits[0].strength > 4 && hits[0].strength < 6);
   assert.ok(Math.abs(hits[0].position.y) < 0.1);
@@ -68,7 +71,7 @@ test("simultaneous impacts are capped and include the heavy stone", () => {
   const hits = run(g, impacts, 1);
   assert.equal(hits.length, 3);
   assert.equal(hits[0].mass, 80);
-  assert.equal(hits[0].surface, "stone");
+  assert.equal(hits[0].object, "stone");
   assert.equal(run(g, impacts, 7).length, 0);
   g.world.free();
 });
@@ -79,4 +82,19 @@ test("removing a prop retires its motion sample", () => {
   g.world.removeRigidBody(g.props[0].body);
   assert.deepEqual(impacts.sample(), []);
   g.world.free();
+});
+
+test("same parcel and fall height preserve wood resonance but excite distinct ground textures", () => {
+  for (const [x, y, z, surface] of [
+    [2, 2, 7, "grass"],
+    [7, 3.5, 5, "stone"],
+  ] as const) {
+    const g = new Game();
+    g.props[0].body.setTranslation(new V(x, y, z), true);
+    const [hit] = run(g, new Impacts(g), 70);
+    assert.equal(hit.object, "wood");
+    assert.equal(hit.surface, surface);
+    assert.ok(hit.strength > 5);
+    g.world.free();
+  }
 });

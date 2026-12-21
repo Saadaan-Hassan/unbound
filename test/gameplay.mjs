@@ -33,6 +33,7 @@ try {
   console.log("Game at", url, "Evidence in", directory);
   for (const script of [
     "responsiveness",
+    "presentation",
     "browser",
     "dialogue",
     "residents",

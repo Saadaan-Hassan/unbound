@@ -28,6 +28,7 @@ try {
     await page.screenshot({ path: evidence("valley-" + name + ".png") });
   };
   await shot("ridge");
+  assert.equal((await state()).sound.state, "locked");
   const key = page.keyboard;
   const wait = async (n) =>
     page.waitForFunction(
@@ -68,10 +69,14 @@ try {
   };
   await z(11);
   await shot("river");
+  const near = (await state()).sound.river;
   await x(-26);
   await z(27.6);
   await x(-35);
   await shot("orchard");
+  const far = (await state()).sound.river;
+  console.log({ near, far });
+  assert.ok(near > far * 2 && far > 0);
   await z(24);
   await use();
   assert.ok((await state()).valley.doors[0] > 0.95);
@@ -107,12 +112,20 @@ try {
   await use();
   assert.ok((await state()).valley.flow > 0.5);
   await shot("wheel");
+  const running = (await state()).sound.axle;
+  await use();
+  await wait(160);
+  const stopped = (await state()).sound.axle;
+  console.log({ running, stopped });
+  assert.ok(running > 0.001 && stopped < 0.0001);
+  await use();
   await x(-26);
   await z(-14);
   await use();
   assert.ok((await state()).valley.doors[2] > 0.95);
   await z(-18.6);
   await shot("maintenance");
+  assert.ok((await state()).sound.inside);
   await z(-12);
   await x(22);
   await z(-23);

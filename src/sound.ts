@@ -1,4 +1,4 @@
-import { Impacts, surfaceAt, type Surface } from "./acoustics";
+import { plankFloor, Impacts, surfaceAt, type Surface } from "./acoustics";
 import { Mixer, type Levels, type Point } from "./mixer";
 import type { Game } from "./game";
 
@@ -47,14 +47,21 @@ class Soundscape {
   constructor(private g: Game) {
     this.impacts = new Impacts(g);
   }
-  private strike(p: Point, material: Surface, volume: number, pitch: number) {
-    const [hz, texture, length] = timbres[material];
+  private strike(
+    p: Point,
+    material: Surface,
+    volume: number,
+    pitch: number,
+    object: Surface = material,
+  ) {
+    const [hz, , length] = timbres[object];
+    const [, texture, decay] = timbres[material];
     this.mix.play(p, hz * pitch, hz * pitch * 0.57, length, volume);
     this.mix.play(
       p,
       texture,
       texture * (material === "water" ? 1.8 : 0.45),
-      length,
+      decay,
       volume * 1.9,
       true,
     );
@@ -70,6 +77,7 @@ class Soundscape {
         hit.surface,
         Math.min(0.19, 0.016 * hit.strength * weight),
         1.35 / (0.5 + 0.85 * weight),
+        hit.object,
       );
       this.stats.hits++;
     }
@@ -111,11 +119,7 @@ class Soundscape {
       v = g.valley,
       p = g.feet,
       t = g.tick / 60;
-    const inside =
-      p.y < 3.6 &&
-      ((Math.abs(p.x - 32) < 4 && p.z < 22 && p.z > 15) ||
-        (Math.abs(p.x + 26) < 4 && p.z < -16 && p.z > -23) ||
-        (Math.abs(p.x + 35) < 3 && p.z < 22 && p.z > 17));
+    const inside = p.y < 3.6 && plankFloor(p);
     const cave = p.distanceTo(alcove) < 3.2;
     const eerie = v?.lab ? Math.max(0, 1 - p.distanceTo(tower) / 12) : 0;
     this.stats.inside = !!v && (inside || cave || eerie > 0.45);
