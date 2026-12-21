@@ -22,6 +22,16 @@ Click to capture the mouse or drag to look. WASD moves, Shift sprints, Space jum
 - Across the river, follow the bank west to the watermill. Open the sluice at the wheel, then try the gear lever inside the maintenance room. Watch the wheel coast as the flow or clutch changes.
 - Follow the cliff path to the journal alcove on the right. Climb between the railings, then go left for the observatory. Toggle the lever inside to ground or suspend three stones. The outside stairway on the right reaches the roof. Return the same way.
 
+## Meet the valley
+
+Look a little to the right on the starting ridge. **Esme** has a telescope and a dark violet coat. Approach empty-handed and aim at her face. Press **E** to talk, then E again if a follow-up question appears. Walk away to end the exchange. She walks down to the village and returns. Subtitles work without sound. Esc offers optional spoken dialogue when the browser has a local English voice.
+
+- **Orchard.** Find **Ivo** in the straw hat west of the downhill trail. Pick up a berry, hold it over the open basket and drop it with E. Aim down at the rim, lift the basket and set it on the brass-marked workbench. Wait for it to settle. Each fruit earns credit once. Move the log off the grate beside the shed to water the lower beds. Try moving a crate into Ivo’s route, then give him room to walk around it.
+- **Freight cart.** On the left of the ridge, take a crate from beside the rails. Approach the cart and release it over the bed. Look down at either end, press E to grip and walk forward or backward along the rails. Press E to let go. Aim at the top of the crate to unload.
+- **Workshop.** Enter the building in the eastern village. Carry either spindle to the brass sockets on the back counter. Turn with X if needed. When the preview aligns, press E to seat the spindle and E again to wind the shutter. Retrieve the crate behind it. B returns local parts once you stand clear of the storeroom and spindle starting spots.
+- **Mill.** Look for **Mara** in the rust-coloured coat. Watch her demonstrate the governor at the courtyard bench. You can try it yourself with E. Aim at her face to talk, or lower your gaze to operate the sluice. Try loading the plate inside the mill, then return to her.
+- **Discovery.** Reach the sheltered alcove east of the cliff railings. Press E to take the illustrated journal. J reopens or folds the sketch. Follow the clue to the observatory and look directly at the suspended stones before finding Esme again.
+
 ## Weight Transfer
 
 Aim with the dot. A gold ring marks a loose target. Press **Q** to take weight from it, aim at a second object and check the projected weights before pressing **F**. The amber end of the thread loses weight and the blue end gains it. **R** cancels a mark or restores both original weights. Right mouse narrows the camera distance if you want a closer view.

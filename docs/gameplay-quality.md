@@ -27,12 +27,15 @@ pnpm build
 pnpm playtest
 ```
 
-`pnpm playtest` launches a private loopback Vite server on a free port and closes it when done. It runs six Chrome checks sequentially, saving logs, screenshots and a summary under a fresh ignored `artifacts/playtest/run-*` directory. Launch and engine errors fail the relevant case. If it fails, read the case log and last screenshot before changing code.
+`pnpm playtest` launches a private loopback Vite server on a free port and closes it when done. It runs ten Chrome checks sequentially, saving logs, screenshots and a summary under a fresh ignored `artifacts/playtest/run-*` directory. Launch and engine errors fail the relevant case. If it fails, read the case log and last screenshot before changing code.
 
-For a focused replay, use the regular development server on port 5178 and run `pnpm smoke`, `pnpm valley` or `node test/responsiveness.mjs`. Prompt 03 adds `node test/ridge.mjs`, `node test/bridge.mjs` and `node test/transfer.mjs`. Override `UNBOUND_URL` for a different local server and `UNBOUND_EVIDENCE` for a separate artifact directory. Compare matched runs on the same browser, hardware, viewport and route with minimal background load. Keep checked-in evidence separate from generated runs. For the previous revision, use a detached checkout of `77d62a4` and run the current probe against its loopback server.
+For a focused replay, use the regular development server on port 5178 and run `pnpm smoke`, `pnpm valley` or `node test/responsiveness.mjs`. Prompt 03 adds `node test/ridge.mjs`, `node test/bridge.mjs` and `node test/transfer.mjs`. Prompt 04 adds `node test/dialogue.mjs`, `node test/residents.mjs`, `node test/orchard.mjs` and `node test/work.mjs`. Override `UNBOUND_URL` for a different local server and `UNBOUND_EVIDENCE` for a separate artifact directory. Compare matched runs on the same browser, hardware, viewport and route with minimal background load. Keep checked-in evidence separate from generated runs. For the previous revision, use a detached checkout of `77d62a4` and run the current probe against its loopback server.
 
 | Check | Evidence |
 | --- | --- |
+| Residents | Talk, interrupt by leaving, return, and watch Esme resume her route. Place an orchard crate across Ivo’s route and assert a detour, arrival and an unmoved obstacle. |
+| Orchard | Check fruit IDs through carry, rest and repeat delivery. Move the channel obstruction and check Ivo’s separate acknowledgements. |
+| Workshop and cart | Load a crate, pull and push, unload, fit and wind the spindle, collect the stores, reset inside and walk back out. |
 | Weight Transfer | The ridge test pushes a weighted crate onto the free-play plate, restores its mass and resets. The transfer route starts in the court with heavy pickup rejection, transfer, transport, release and restoration. |
 | Crossing | The bridge route tests misalignment, seating, full traversal on both routes, refusal to reset underfoot and safe recovery on the bank. |
 | Mill | The transfer route enters via the ford, loads the basket, rides to the lookout, descends, resets and repeats with the two smaller weights. |
@@ -61,7 +64,7 @@ The samples use Chrome 159.0.8154.112 with ANGLE Metal on Apple M1 Pro. Over abo
 
 The final frozen install, production build and all 28 physics tests passed. The responsiveness, court and extended valley routes exited successfully with no page or console errors. The extended route separately selected the workshop door and lamps, opened the sluice, grounded and resuspended the stones, and reached the 11.015 m observatory roof. The browser suite took about 136 seconds. The production chunk-size and skipped esbuild install-script notices persist. [Browser run summary](evidence/gameplay-quality/summary.json) · [Workshop lighting capture](evidence/gameplay-quality/workshop-lamps.jpg).
 
-## Quality review
+## Quality review at the Prompt 02 baseline
 
 | Question | Current assessment |
 | --- | --- |
@@ -74,6 +77,6 @@ The final frozen install, production build and all 28 physics tests passed. The 
 | Is movement enjoyable? | Tests verify controllability and collision. A human session should assess pace, turn-in, uphill readability, camera recovery near walls, jump effort and repeatability. |
 | Does it feel like a world? | The continuous route, physics and alternate ford support exploration. The mill and exhibit respond to actions. The current slice has limited narrative and little gameplay linking these areas. |
 
-## Before Prompt 03
+## Recommendation recorded before Prompt 03
 
 Implement one pre-step mass transaction and use the computed mass consistently in the carry gate, impulses and trigger weights. Keep the one active pair, conservation and atomic reset tests from the pack. Add a sensor-driven plate and obstruction-aware kinematic lift, then use browser routes to verify the bridge and mill solutions, failed placement and recovery. Add small depth-aware feedback driven by game events. Keep the desktop checkpoint route as a regression suite. Profile before changing solvers or rendering libraries.

@@ -1,0 +1,67 @@
+{
+  "platform": "darwin",
+  "architecture": "arm64",
+  "node": "v24.21.0",
+  "runs": [
+    {
+      "script": "responsiveness",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 8.449510584
+    },
+    {
+      "script": "browser",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 18.37095975
+    },
+    {
+      "script": "dialogue",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 19.569021624999998
+    },
+    {
+      "script": "residents",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 46.18135425
+    },
+    {
+      "script": "orchard",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 40.40034466700001
+    },
+    {
+      "script": "work",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 50.84779695799999
+    },
+    {
+      "script": "ridge",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 9.961324625000008
+    },
+    {
+      "script": "bridge",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 60.41000687500002
+    },
+    {
+      "script": "transfer",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 94.33935083299997
+    },
+    {
+      "script": "valley",
+      "exitCode": 0,
+      "signal": null,
+      "seconds": 112.47790712499997
+    }
+  ]
+}

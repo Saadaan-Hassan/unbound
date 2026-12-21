@@ -30,3 +30,7 @@ The eight maps were converted to WebP from 1K source JPEGs. The albedo maps are 
 ## Prompt 03
 
 UNBOUND original procedural models and material arrangements in `src/bridgeArt.ts` and `src/millArt.ts` reuse the valley stone and wood maps above. The tether, markers and synthesized Web Audio cues in `src/weightArt.ts` use no external files. No new runtime dependencies.
+
+## Prompt 04
+
+Original procedural characters, tools, governor, well, orchard irrigation, workshop and trolley components in `src/residentArt.ts`, `src/orchardArt.ts` and `src/workArt.ts`. The illustrated field note is an original inline SVG in `index.html`. Spoken dialogue is opt-in and uses available local system voices. No voice recordings, downloads or new dependencies.

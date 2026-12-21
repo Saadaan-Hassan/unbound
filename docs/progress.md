@@ -1,6 +1,6 @@
 # Production ledger · main
 
-The Silent Valley is the default level. Prompt 03 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
+The Silent Valley is the default level. Prompt 04 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
 
 | Scope | Status | Evidence |
 | --- | --- | --- |
@@ -16,7 +16,10 @@ The Silent Valley is the default level. Prompt 03 is playable. The Prompt 02 bas
 | 03 · Weight Transfer | verified | Physical mass and inertia, 30 restore cycles, rejected targets, lost objects, ledge release, independent ridge plate and carry in Chrome. |
 | 03 · Broken Crossing | verified | Both routes crossed with keyboard and mouse, including reset. Fixed-step tests also cover an occupied landing. |
 | 03 · Mill | verified | 72 kg basket and two 22 kg weights powered separate rides. Verified ascent clearance and descent recovery. |
-| 04 onward | not started | Awaiting player review. |
+| 04 · Routines, conversations and journal | verified | Walk-away and return, moving around an obstructing crate, mill readiness and collection of the sketch in Chrome. |
+| 04 · Orchard, workshop and freight | verified | Physical harvest and repeat delivery, irrigation, spindle repair, shutter recovery and loaded trolley travel. |
+| 04 · Optional spoken lines | implemented not verified | Production Chrome offered no local English voice. Subtitles and pause were verified. |
+| 05 onward | not started | Awaiting player review. |
 
 ## Valley verification
 
@@ -108,3 +111,18 @@ Gameplay revision `da1e46d`. [Controls and route guide](gameplay-contract.md#wei
 - [Beam alignment](evidence/weight-transfer/bridge-beam-ready.jpg), [walk across the seated beam](evidence/weight-transfer/bridge-beam-crossing.jpg) and [crossing on three blocks](evidence/weight-transfer/bridge-stone-crossing.jpg) used normal inputs from spawn. Misalignment, reset while standing on the crossing and recovery from the bank were checked. A separate fixture put a crate in the landing path and verified that placement only succeeded after removal.
 - The review found the rising lift could pass through a rider under the adjacent deck. After adding a capsule sweep, `node test/transfer.mjs` repeated both solutions in `artifacts/playtest/final03`. The [basket transfer](evidence/weight-transfer/mill-stone-preview.jpg) loaded 72 kg. The lift [paused at 2.38 m](evidence/weight-transfer/lift-clearance.jpg), with the rider supported at 2.397 m. Stepping inward resumed travel. After descent and reset, one 22 kg weight left the plate inactive and two supplied 44 kg. Both runs reached the [4.5 m lookout](evidence/weight-transfer/weights-lookout.jpg) and returned to ground.
 - Limitations include one active pair, single-collider transfers, authored seats and a controlled lift. No new mobile or cross-browser testing, audio listening test or persistence. Subjective comfort, challenge and appearance still need player review. Prompt 04 remains untouched.
+
+## Prompt 04 · Living valley verification
+
+[Meet the residents and try the jobs](gameplay-contract.md#meet-the-valley) · [Simulation boundaries](architecture.md#prompt-04--people-and-work)
+
+The integrated [ten-route run](evidence/living-valley/summary.json) passed in Chrome 159 on macOS arm64 at 1056 × 640. After review fixes, the dialogue, residents, orchard, work, transfer and valley routes were run again individually and passed. The [short frame sample](evidence/living-valley/responsiveness.json) recorded 173 intervals, median and p95 of 16.7 ms, with one frame at 149.9 ms. This is a short desktop observation only.
+
+- [Esme](evidence/living-valley/esme-first.jpg) paused for E, ignored a repeated tap, resumed on departure and offered a different line on return. The player reached the [journal](evidence/living-valley/valley-sketch.png), hid and reopened it, then visited the observatory roof.
+- Ivo [stopped for a crate](evidence/living-valley/ivo-obstacle.jpg) and [arrived at his bench](evidence/living-valley/ivo-detour.jpg) with one detour. The crate remained in place. He acknowledged [fruit delivery](evidence/living-valley/orchard-ivo-delivery.jpg) and [restored irrigation](evidence/living-valley/orchard-ivo-water.jpg). Lifting and returning the same fruit earned no additional credit.
+- The [loaded cart](evidence/living-valley/work-pull.jpg) travelled from Z 38 to 41.67 m before push and unload. The [aligned spindle](evidence/living-valley/work-aligned.jpg) drove a 1.83 m shutter. Both materials passed fixed-step tests. Chrome used brass. The player retrieved the crate and [walked out after a refused reset](evidence/living-valley/work-safe-exit.jpg).
+- [Mara acknowledged the loaded plate](evidence/living-valley/mara-ready.jpg). Both lift solutions remained playable. Fixed-step checks covered withdrawal of a stale readiness line, visible versus occluded weight transfers, and distinct responses to collecting the sketch and seeing the stones.
+- Independent review reproduced three issues. Direct face aim now wins over the sluice, the player cannot walk through a stationary speaker in the tested approach, and recovery cannot close the storeroom around the player. A further browser replay exposed a spindle respawning above the player and rolling into the shutter. Reset now asks the player to step clear.
+- Final checks at `ac19619` passed 62/62 tests and the production build. The JS chunk warning remains at 1,871.55 kB gzip. A production Chrome preview opened the valley with no development snapshot, displayed Esme’s subtitle and hid it on pause. No local English voice was available in that run. No listening, mobile, cross-browser or endurance tests were performed for this phase.
+
+Residents use finite work circuits with obstacle avoidance. Their hand tools are visual accessories, while player cargo, fitted spindles and mechanisms have physical state. Delivery credit and discoveries last until reload. Prompt 05 remains untouched.
