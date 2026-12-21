@@ -201,14 +201,15 @@ function makeProp(scene: T.Scene, material: "oak" | "rock") {
 export function makeArt(scene: T.Scene, blocks: Block[]) {
   const platform = blocks.length ? court(scene, blocks) : new T.Group();
   const hero = new T.Group();
+  hero.scale.setScalar(1.045); // 1.75 m standing, within the 1.8 m capsule.
   scene.add(hero);
   const hips = new T.Group();
   hero.add(hips);
-  const coat = 0x556455;
-  const folds = 0x47584d;
+  const coat = 0x3d635e;
+  const folds = 0x304c4b;
   const trousers = 0x4b4940;
   const leather = 0x523a28;
-  const scarf = 0x914532;
+  const scarf = 0xb4492a;
   const skin = 0xb68467;
   const hair = 0x262318;
   const ellipsoid = (x: number, y: number, z: number) =>
@@ -250,17 +251,79 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
     [0, 0, 0],
   );
   torso.box(0x91816c, [0.055, 0.034, 0.022], [0, 0.053, -0.127], 0.006);
-  torso.add(ellipsoid(0.091, 0.07, 0.088), scarf, [0, 0.526, 0]);
-  torso.add(ellipsoid(0.115, 0.094, 0.071), folds, [0, 0.445, 0.112], 0.32);
-  torso.box(
-    scarf,
-    [0.076, 0.26, 0.023],
-    [0.092, 0.39, 0.133],
-    0.018,
-    -0.08,
+  // A waxed storm cape, high scarf and a rolled blanket lashed to the satchel.
+  torso.add(
+    garment(
+      [
+        [0.264, 0.382],
+        [0.266, 0.397],
+        [0.234, 0.478],
+        [0.146, 0.538],
+        [0, 0.542],
+      ],
+      0.65,
+    ),
+    folds,
+    [0, 0, 0],
+    -0.07,
     0,
-    0.21,
+    -0.055,
   );
+  torso.add(
+    garment(
+      [
+        [0.266, 0.39],
+        [0.265, 0.401],
+      ],
+      0.655,
+    ),
+    0xb98b50,
+    [0, 0, 0],
+    -0.07,
+    0,
+    -0.055,
+  );
+  torso.add(
+    ellipsoid(0.148, 0.064, 0.145),
+    scarf,
+    [0, 0.531, 0.006],
+    0.13,
+    0,
+    0.12,
+  );
+  torso.add(
+    ellipsoid(0.128, 0.042, 0.132),
+    0xd06539,
+    [0, 0.559, 0],
+    0,
+    0,
+    -0.15,
+  );
+  torso.add(ellipsoid(0.049, 0.048, 0.046), scarf, [0.107, 0.528, 0.106]);
+  torso.add(
+    new T.CylinderGeometry(0.054, 0.054, 0.344, 14),
+    0xa98b5d,
+    [-0.03, 0.161, 0.189],
+    0,
+    0,
+    1.47,
+  );
+  for (const side of [-1, 1]) {
+    torso.add(
+      new T.CylinderGeometry(0.057, 0.057, 0.025, 14),
+      leather,
+      [-0.03 + side * 0.108, 0.161 - side * 0.011, 0.189],
+      0,
+      0,
+      1.47,
+    );
+    torso.box(
+      0xc59451,
+      [0.022, 0.026, 0.012],
+      [-0.03 + side * 0.108, 0.161 - side * 0.011, 0.246],
+      0.004,
+    );
+  }
   torso.box(
     leather,
     [0.198, 0.235, 0.122],
@@ -311,6 +374,11 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
   }
   torso.finish();
 
+  const tail = part(torso.root, 0.115, 0.522, 0.117);
+  tail.box(scarf, [0.071, 0.335, 0.024], [0, -0.159, 0], 0.011);
+  tail.box(0xe2a350, [0.072, 0.014, 0.026], [0, -0.296, 0], 0.003);
+  tail.finish();
+
   const head = part(torso.root, 0, 0.571);
   head.add(ellipsoid(0.053, 0.066, 0.055), skin, [0, 0.002, -0.003]);
   head.add(ellipsoid(0.089, 0.115, 0.096), skin, [0, 0.103, -0.013]);
@@ -321,6 +389,16 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
     head.add(ellipsoid(0.016, 0.029, 0.021), skin, [s * 0.083, 0.097, 0.003]);
     head.add(ellipsoid(0.012, 0.007, 0.007), hair, [s * 0.039, 0.133, -0.099]);
   }
+  head.add(
+    ellipsoid(0.072, 0.051, 0.062),
+    hair,
+    [-0.032, 0.173, -0.056],
+    0.2,
+    0,
+    -0.22,
+  );
+  head.add(ellipsoid(0.055, 0.047, 0.056), hair, [0, 0.136, 0.103]);
+  head.add(ellipsoid(0.04, 0.023, 0.037), leather, [0, 0.139, 0.085]);
   head.finish();
 
   const limbs = [-1, 1].map((s) => {
@@ -377,7 +455,19 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
       [0, -0.293, -0.008],
       -0.12,
     );
+    elbow.add(
+      ellipsoid(0.021, 0.043, 0.019),
+      leather,
+      [-s * 0.032, -0.282, -0.03],
+      0.32,
+    );
+    elbow.add(
+      new T.CylinderGeometry(0.052, 0.05, 0.025, 12),
+      leather,
+      [0, -0.225, 0],
+    );
     elbow.finish();
+    arm.root.rotation.order = "YXZ";
     const thigh = part(hips, s * 0.087);
     thigh.add(
       garment(
@@ -437,8 +527,15 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
       boot: boot.root,
     };
   });
+  const target = new T.Vector3();
   let phase = 0,
-    clock = 0;
+    clock = 0,
+    stride = 0,
+    crouch = 0,
+    flight = 0,
+    impact = 0,
+    load = 0,
+    twist = 0;
   function animate(
     motion: Motion,
     carrying: boolean,
@@ -446,58 +543,104 @@ export function makeArt(scene: T.Scene, blocks: Block[]) {
     dt: number,
     reduced: boolean,
     raised = false,
-  ) {
-    const low = motion === "crouch",
-      run = motion === "run",
-      air = motion === "jump" || motion === "fall";
-    const stride = run ? 0.74 : low ? 0.37 : 0.55;
-    phase += (dt * speed * Math.PI) / (2 * stride);
+    held?: T.Vector3,
+    turn = 0,
+  ): number {
+    const low = motion === "crouch";
+    const air = motion === "jump" || motion === "fall";
+    const moving = !air && motion !== "land" && speed > 0.1;
+    const blend = (v: number, goal: number, rate = 18) =>
+      T.MathUtils.damp(v, goal, rate, dt);
+    const run = T.MathUtils.smoothstep(speed, 3.5, 6.5);
     clock += dt;
-    const weight = air ? 0 : Math.min(1, speed / 2);
-    const blend = (v: number, target: number) =>
-      T.MathUtils.damp(v, target, 21, dt);
-    const bob = reduced
-      ? 0
-      : Math.sin(clock * 3) * 0.006 -
-        Math.abs(Math.sin(phase)) * 0.038 * weight;
-    hips.position.y = low
-      ? 0.478
-      : blend(
-          hips.position.y || 0.873,
-          (motion === "land" ? 0.778 : 0.873) + bob,
-        );
-    torso.root.rotation.x = low
-      ? -0.754
-      : blend(torso.root.rotation.x, run ? -0.23 : -0.064 * weight);
+    // One half-cycle per step. Freeze the cadence during flight and impact.
+    const previous = Math.floor(phase / Math.PI);
+    if (moving)
+      phase += (Math.PI * speed * dt) / (low ? 0.72 : 1.1 + run * 0.38);
+    const contacts = Math.floor(phase / Math.PI) - previous;
+    phase %= 2 * Math.PI;
+    stride = blend(stride, moving ? Math.min(1, speed / 1.6) : 0);
+    flight = blend(flight, air ? 1 : 0, air ? 15 : 34);
+    impact = blend(
+      impact,
+      motion === "land" ? 1 : 0,
+      motion === "land" ? 32 : 12,
+    );
+    crouch = low ? 1 : blend(crouch, 0);
+    load = blend(load, carrying ? 1 : 0);
+    twist = blend(
+      twist,
+      T.MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -1, 1),
+    );
+    const reach = stride * (0.259 + run * 0.095 - 0.107 * crouch);
+    const travel = Math.cos(phase) * reach;
+    // Shorten the vertical hip-to-ankle distance at full extension.
+    hips.position.y =
+      0.08 +
+      Math.sqrt(0.785 ** 2 - travel ** 2) -
+      0.39 * crouch -
+      0.105 * impact * (1 - crouch);
+    torso.root.rotation.x =
+      -0.765 * crouch -
+      (1 - crouch) *
+        (0.085 * stride + 0.145 * run + 0.21 * impact + load * 0.14);
+    torso.root.rotation.y = twist * 0.32 - travel * (0.38 - load * 0.28);
+    torso.root.rotation.z = reduced ? 0 : -twist * stride * 0.082;
+    torso.root.position.y = reduced ? 0 : Math.sin(clock * 2.9) * 0.004;
     head.root.rotation.x = -torso.root.rotation.x * 0.72;
+    head.root.rotation.y = twist * 0.35 - torso.root.rotation.y * 0.5;
+    tail.root.rotation.x =
+      -0.49 -
+      torso.root.rotation.x * 0.35 -
+      (reduced ? 0 : stride * (0.31 + 0.12 * Math.sin(phase * 2)));
+    tail.root.rotation.z = 0.22 - twist * 0.24;
+
+    if (carrying && held) torso.root.worldToLocal(target.copy(held));
     for (const { s, arm, elbow, thigh, knee, boot } of limbs) {
-      const swing = Math.sin(phase) * s * weight;
-      const lift = Math.max(0, s * Math.cos(phase)) * weight;
-      const bend = low ? 1.12 : motion === "land" ? 0.53 : air ? 0.42 : 0.07;
-      thigh.rotation.x = blend(
-        thigh.rotation.x,
-        bend + (air ? s * 0.39 : swing * stride + lift * 0.38),
+      const lift = Math.max(0, -s * Math.sin(phase)) * stride;
+      const forward = s * travel;
+      const down = hips.position.y - 0.08 - lift * (0.116 + run * 0.115);
+      // Solve the two leg segments to keep the stance sole on the ground.
+      const a = 0.414,
+        b = 0.376;
+      const flex = Math.acos(
+        T.MathUtils.clamp(
+          (down * down + forward * forward - a * a - b * b) / (2 * a * b),
+          -1,
+          1,
+        ),
       );
-      knee.rotation.x = blend(
-        knee.rotation.x,
-        -2 * bend - lift * (low ? 0.19 : 0.79),
-      );
-      boot.rotation.x = -knee.rotation.x - thigh.rotation.x;
-      arm.rotation.x = blend(
-        arm.rotation.x,
-        carrying
-          ? (raised ? 1.64 : 1.04) - torso.root.rotation.x
-          : -swing * 0.73,
-      );
+      const pitch =
+        Math.atan2(forward, down) +
+        Math.atan2(b * Math.sin(flex), a + b * Math.cos(flex));
+      thigh.rotation.x = T.MathUtils.lerp(pitch, 0.49 + s * 0.39, flight);
+      knee.rotation.x = -T.MathUtils.lerp(flex, 0.94 + s * 0.17, flight);
+      boot.rotation.x = -knee.rotation.x - thigh.rotation.x - 0.3 * flight;
+
+      let shoulder = carrying
+        ? (raised ? 1.64 : 1.04) - torso.root.rotation.x
+        : -forward * 2.1;
+      let bend = carrying ? 0.58 : 0.24 + 0.61 * run + 0.32 * impact;
+      let yaw = 0;
+      if (carrying && held) {
+        // Aim in shoulder space. Cargo can be suspended beyond physical reach.
+        const x = target.x + s * 0.145 - arm.position.x;
+        const y = target.y - arm.position.y;
+        const depth = Math.max(0.1, -target.z);
+        const distance = Math.hypot(x, y, depth);
+        bend = 2 * Math.acos(T.MathUtils.clamp(distance / 0.562, 0.54, 0.995));
+        yaw = T.MathUtils.clamp(Math.atan2(-x, depth), -0.85, 0.85);
+        shoulder = Math.atan2(Math.hypot(x, depth), -y) - bend / 2;
+      }
+      arm.rotation.x = blend(arm.rotation.x, shoulder);
+      arm.rotation.y = blend(arm.rotation.y, yaw);
       arm.rotation.z = blend(
         arm.rotation.z,
-        s * (air && !carrying ? 0.92 : carrying ? 0.19 : 0.08),
+        s * (carrying ? 0 : 0.09 + flight * 0.74 + impact * 0.23),
       );
-      elbow.rotation.x = blend(
-        elbow.rotation.x,
-        carrying ? 0.58 : run ? 0.85 : 0.24,
-      );
+      elbow.rotation.x = blend(elbow.rotation.x, bend);
     }
+    return contacts;
   }
   return {
     hero,
