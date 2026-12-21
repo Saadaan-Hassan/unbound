@@ -1,6 +1,6 @@
 # UNBOUND gameplay quality pipeline
 
-The [production prompt pack](../../docs/UNBOUND_Production_Prompt_Pack.md) defines the game. Use the [project skills](../.agents/README.md) to route each engineering task, then verify the actual build. The goal is a playable supernatural sandbox whose systems can combine with each other.
+The [production prompt pack](UNBOUND_Production_Prompt_Pack.md) defines the game. Use the [project skills](../.agents/README.md) to route each engineering task, then verify the actual build. The goal is a playable supernatural sandbox whose systems can combine with each other.
 
 ## Stack and baseline scope
 

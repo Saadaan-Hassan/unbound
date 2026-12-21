@@ -1,6 +1,6 @@
 # Engine boundary
 
-The sibling tiny-features repository had an uncommitted TypeScript/esbuild canvas game with a discrete turn engine, its own tests and pnpm lockfile. No shared 3D controller or project instructions were present. UNBOUND has an independent Git history and Vite entry. The original production pack lives at ../docs/UNBOUND_Production_Prompt_Pack.md relative to the repository root.
+The sibling tiny-features repository had an uncommitted TypeScript/esbuild canvas game with a discrete turn engine, its own tests and pnpm lockfile. No shared 3D controller or project instructions were present. UNBOUND has an independent Git history and Vite entry. The [original production pack](UNBOUND_Production_Prompt_Pack.md) records the design before The Impossible Street.
 
 Use [Three WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html) for presentation and [Rapier 0.21 character control](https://rapier.rs/docs/user_guides/javascript/character_controller/) for capsule sweeps, stepping and contact impulses. This combination allows the same [scene queries](https://rapier.rs/docs/user_guides/javascript/scene_queries/) for player, props and camera, and headless physics tests without a render scene. The compat module supplies local WASM. Check dist/control/character_controller.d.ts, dist/pipeline/world.d.ts and dist/dynamics/rigid_body.d.ts in the installed Rapier package before changes.
 
