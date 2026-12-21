@@ -276,7 +276,7 @@ export function landscape(
     const z = horizontal ? sign * (51 + random() * 10) : random() * 107 - 54;
     farPines.put(
       [x, 5 + random() * 2, z],
-      [6 + random() * 4, 8 + random() * 8, 6 + random() * 4],
+      [12 + random() * 8, 8 + random() * 8, 12 + random() * 8],
       pick([0x425d4a, 0x61735c, 0x406756]),
     );
   }

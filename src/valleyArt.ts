@@ -2,7 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { architecture } from "./structures";
 import { landscape } from "./landscape";
-import { valleySurfaces } from "./valleyMaterials";
+import { weathered, valleySurfaces } from "./valleyMaterials";
 import { fixtures } from "./terrain";
 import { controls, type Valley } from "./valley";
 import type { XYZ } from "./types";
@@ -128,14 +128,30 @@ export function buildValley(
           stone,
         );
     } else if (id === "tools" || id === "bench") {
-      const c = id === "bench" ? 0x927b63 : timber;
-      fixed(
-        c,
-        [size[0], 0.2, 1],
-        [x, y * 2 - (id === "bench" ? 6 : 0) - 0.1, z],
-      );
-      for (const s of [-1, 1])
-        fixed(c, [0.28, size[1], 0.85], [x + s * 0.8, y, z]);
+      const top = y + size[1] / 2;
+      for (let j = -1; j <= 1; j++) {
+        fixed(
+          [0x966341, 0x825136, 0x956949][j + 1],
+          [size[0], 0.125, 0.322],
+          [x, top - 0.063, z + j * 0.333],
+        );
+        for (const sign of [-1, 1])
+          fixed(
+            slate,
+            [0.038, 0.009, 0.038],
+            [x + sign * 0.86, top + 0.003, z + j * 0.333],
+          );
+      }
+      for (const sign of [-1, 1]) {
+        fixed(timber, [0.19, 0.14, 0.95], [x + sign * 0.86, top - 0.18, z]);
+        for (const end of [-1, 1])
+          fixed(
+            0x674537,
+            [0.17, size[1] - 0.22, 0.16],
+            [x + sign * 0.86, y - 0.11, z + end * 0.32],
+          );
+      }
+      fixed(timber, [1.88, 0.12, 0.15], [x, top - 0.57, z]);
     } else
       fixed(
         id.startsWith("rail") || id.startsWith("fence") ? timber : 0x837b68,
@@ -146,10 +162,16 @@ export function buildValley(
       );
   }
   // One instanced batch per shape for cliffs, orchard, guardrails and furniture.
+  const grain = weathered(surfaces.wood);
+  grain.vertexColors = false; // instanceColor supplies the paint
   for (const [geo, pieces] of batches) {
     const batch = new T.InstancedMesh(
       geo,
-      geo === cliffStone ? surfaces.stone : new T.MeshStandardMaterial(),
+      geo === cliffStone
+        ? surfaces.stone
+        : geo === cube
+          ? grain
+          : new T.MeshStandardMaterial(),
       pieces.length,
     );
     pieces.forEach((m, i) => {
@@ -238,7 +260,7 @@ export function buildValley(
 
   // Panels and wheel assemblies only move as units. Keep their local pivots
   // and submit all the rigid box details together.
-  const rigid = new T.MeshStandardMaterial({ roughness: 0.81 });
+  const rigid = grain;
   for (const assembly of [...panels, wheel, gear]) {
     const parts = assembly.children.filter(
       (m): m is T.Mesh<T.BoxGeometry, T.MeshStandardMaterial> =>

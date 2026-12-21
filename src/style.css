@@ -290,3 +290,16 @@ pre {
     padding: 10px;
   }
 }
+summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 10px 0;
+  font-size: 15px;
+}
+details {
+  border-bottom: 1px solid #fff2;
+}
+body:has(#captions:checked) #speech {
+  font-size: clamp(20px, 2vw, 25px);
+  max-width: min(88vw, 44rem);
+}

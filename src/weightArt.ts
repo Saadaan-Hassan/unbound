@@ -13,42 +13,10 @@ function label(el: HTMLElement, value: string) {
   el.hidden = !value;
 }
 
-// Short, user-gesture-unlocked cues. No timers or audio callbacks affect play.
-function cues() {
-  const enabled = document.querySelector<HTMLInputElement>("#sound")!;
-  let context: AudioContext | undefined;
-  function unlock() {
-    if (!enabled.checked || !window.AudioContext) return;
-    context ??= new AudioContext();
-    if (context.state === "suspended") void context.resume();
-  }
-  window.addEventListener("keydown", unlock);
-  window.addEventListener("pointerdown", unlock);
-  return (from: number, to: number, length: number, level = 0.05) => {
-    if (!enabled.checked || !context || context.state !== "running") return;
-    const voice = context.createOscillator(),
-      amp = context.createGain();
-    const now = context.currentTime;
-    voice.type = "triangle";
-    voice.frequency.setValueAtTime(from, now);
-    voice.frequency.exponentialRampToValueAtTime(to, now + length);
-    amp.gain.setValueAtTime(0, now);
-    amp.gain.linearRampToValueAtTime(level, now + 0.004);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + length);
-    voice.connect(amp).connect(context.destination);
-    voice.start(now);
-    voice.stop(now + length);
-  };
-}
-
 export function weightArt(scene: T.Scene, game: Game) {
   const balance = document.getElementById("balance")!;
   const area = document.getElementById("area")!;
   const reticle = document.getElementById("reticle")!;
-  const tone = cues();
-  let lastSource = "",
-    lastReceiver = "",
-    snaps = 0;
   const segments = 32;
   const positions = new T.BufferAttribute(
     new Float32Array((segments + 1) * 3),
@@ -90,24 +58,12 @@ export function weightArt(scene: T.Scene, game: Game) {
     marker.position.y +=
       (p.half?.[1] ?? (p.id === "boulder" ? 0.55 : 0.35)) + 0.2;
   }
-  return (reduced: boolean, areaHint = "", currentSnaps = 0) => {
+  return (reduced: boolean, areaHint = "") => {
     const { weight, hands } = game;
     const { source, receiver, target, preview } = weight;
     const candidate =
       source && target !== source && preview > 0 ? target : undefined;
     const destination = receiver ?? candidate;
-    if (currentSnaps > snaps) {
-      tone(230, 56, 0.19, 0.14);
-      tone(1080, 165, 0.08, 0.07);
-    }
-    snaps = currentSnaps;
-    if (receiver && receiver.id !== lastReceiver) {
-      tone(660, 165, 0.48);
-      tone(165, 330, 0.39);
-    } else if (source && source.id !== lastSource) tone(440, 655, 0.16);
-    else if (!source && lastSource) tone(330, 165, 0.24);
-    lastSource = source?.id ?? "";
-    lastReceiver = receiver?.id ?? "";
     anchor(start, source);
     anchor(end, destination);
     thread.visible = !!(source && destination);

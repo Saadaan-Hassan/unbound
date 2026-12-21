@@ -75,28 +75,31 @@
     </div>
     <dialog aria-labelledby="title">
       <h1 id="title">Paused</h1>
-      <dl>
-        <dt>Move · sprint · crouch</dt>
-        <dd>WASD · Shift · C</dd>
-        <dt>Jump / climb marked ledge</dt>
-        <dd>Space</dd>
-        <dt>Look · aim</dt>
-        <dd>Mouse or drag · RMB</dd>
-        <dt>Interact / release · toss</dt>
-        <dd>E · LMB</dd>
-        <dt>Rotate · lower to place</dt>
-        <dd>X or wheel · hold V</dd>
-        <dt>Mark source · transfer · restore</dt>
-        <dd>Q · F · R</dd>
-        <dt id="recover-label">Return nearby puzzle pieces</dt>
-        <dd id="recover-key">B</dd>
-        <dt class="valley">Talk · revisit collected sketch</dt>
-        <dd class="valley">E · J</dd>
-        <dt>Pause / release mouse</dt>
-        <dd>Esc</dd>
-        <dt class="dev" hidden>Restart · Court switch · Readings</dt>
-        <dd class="dev" hidden>Backquote · F2 · H</dd>
-      </dl>
+      <details>
+        <summary>Keyboard and mouse</summary>
+        <dl>
+          <dt>Move · sprint · crouch</dt>
+          <dd>WASD · Shift · C</dd>
+          <dt>Jump / climb marked ledge</dt>
+          <dd>Space</dd>
+          <dt>Look · aim</dt>
+          <dd>Mouse or drag · RMB</dd>
+          <dt>Interact / release · toss</dt>
+          <dd>E · LMB</dd>
+          <dt>Rotate · lower to place</dt>
+          <dd>X or wheel · hold V</dd>
+          <dt>Mark source · transfer · restore</dt>
+          <dd>Q · F · R</dd>
+          <dt id="recover-label">Return nearby puzzle pieces</dt>
+          <dd id="recover-key">B</dd>
+          <dt class="valley">Talk · revisit collected sketch</dt>
+          <dd class="valley">E · J</dd>
+          <dt>Pause / release mouse</dt>
+          <dd>Esc</dd>
+          <dt class="dev" hidden>Restart · Court switch · Readings</dt>
+          <dd class="dev" hidden>Backquote · F2 · H</dd>
+        </dl>
+      </details>
       <label
         >Look sensitivity<input
           id="sensitivity"
@@ -115,10 +118,53 @@
           value="64" /><output id="angle"></output
       ></label>
       <label>Invert vertical look<input type="checkbox" id="invert" /></label>
-      <label>Reduce motion<input type="checkbox" id="reduced" /></label>
-      <label>Sound effects<input type="checkbox" id="sound" checked /></label>
+      <label
+        >Reduce motion and pulsing<input type="checkbox" id="reduced"
+      /></label>
+      <label>Performance mode<input type="checkbox" id="low" /></label>
+      <label>Larger subtitles<input type="checkbox" id="captions" /></label>
+      <label>Sound<input type="checkbox" id="sound" checked /></label>
+      <details>
+        <summary>Audio levels</summary>
+        <label
+          >Master<input
+            type="range"
+            id="master"
+            value="80"
+            min="0"
+            max="100" /><output></output></label
+        ><label
+          >Environment<input
+            type="range"
+            id="environment"
+            value="80"
+            min="0"
+            max="100" /><output></output></label
+        ><label
+          >Gameplay<input
+            type="range"
+            id="effects"
+            value="90"
+            min="0"
+            max="100" /><output></output></label
+        ><label
+          >Music<input
+            type="range"
+            id="music"
+            value="65"
+            min="0"
+            max="100" /><output></output></label
+        ><label
+          >Spoken dialogue<input
+            type="range"
+            id="dialogue"
+            value="95"
+            min="0"
+            max="100" /><output></output
+        ></label>
+      </details>
       <label class="valley" id="voice-label" hidden
-        >Local spoken dialogue<input type="checkbox" id="voice"
+        >On-device synthetic speech<input type="checkbox" id="voice"
       /></label>
       <button id="resume" autofocus>Resume</button>
     </dialog>

@@ -1,3 +1,5 @@
+import { sound } from "./sound";
+import { contactsUnder } from "./contacts";
 import R from "@dimforge/rapier3d-compat";
 import * as T from "three";
 import { voices } from "./voices";
@@ -29,7 +31,10 @@ async function start() {
     g = new Game(!(import.meta.env.DEV && location.search === "?court"));
   const valley = g.valley;
   const feedback = weightArt(scene, g);
-  const dialogue = voices(g);
+  const audio = sound(g, () => input.paused);
+  const dialogue = voices(g, audio.voice);
+  const low = document.querySelector<HTMLInputElement>("#low")!;
+  renderer.outputColorSpace = T.SRGBColorSpace;
   if (!valley) {
     document.getElementById("recover-label")!.hidden = true;
     document.getElementById("recover-key")!.hidden = true;
@@ -86,13 +91,18 @@ async function start() {
     prev: vec(o.body.translation()),
     rot: new T.Quaternion().copy(o.body.rotation()),
   }));
+  const shadows = contactsUnder(scene, g, art.hero, objects.slice(1));
   let redrawPausedFrame = false;
   const resize = () => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, low.checked ? 1 : 1.5));
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     redrawPausedFrame = true;
+  };
+  low.onchange = () => {
+    renderer.shadowMap.enabled = !low.checked;
+    resize();
   };
   window.addEventListener("resize", resize);
   resize();
@@ -104,6 +114,13 @@ async function start() {
     Object.defineProperty(window, "court", {
       get: () =>
         structuredClone({
+          sound: audio.snapshot(),
+          graphics: {
+            low: low.checked,
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            ...renderer.info.memory,
+          },
           valley: valley && {
             checkpoint: valley.checkpoint,
             doors: valley.doors.map((d) => d.slide),
@@ -154,6 +171,7 @@ async function start() {
     const elapsed = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
     if (input.paused || document.hidden) {
+      audio.quiet();
       dialogue(true);
       acc = 0;
       // Resizing the drawing buffer clears it. Present the frozen scene again.
@@ -175,6 +193,7 @@ async function start() {
         o.rot.copy(o.body.rotation());
       }
       g.step(input);
+      audio.step();
       acc -= dt;
     }
     const alpha = acc / dt;
@@ -195,14 +214,18 @@ async function start() {
     hero.rotation.y +=
       Math.atan2(Math.sin(diff), Math.cos(diff)) *
       (1 - Math.exp(-20 * elapsed));
-    art.animate(
+    const steps = art.animate(
       g.motion,
       !!g.hands.held || !!g.work?.grip,
       g.speed,
       elapsed,
       input.reduced,
       !!g.work?.carryEye || g.hands.held?.kind === "basket",
+      objects.find((o) => o.body === g.hands.held?.body)?.node.position,
+      diff,
     );
+    shadows();
+    audio.render(input.yaw, steps);
     const pivot = hero.position
       .clone()
       .addScaledVector(up, g.crouched ? 0.96 : 1.45);
@@ -251,7 +274,7 @@ async function start() {
       : aimPoint.project(camera);
     reticle.style.top = 50 - point.y * 50 + "%";
     reticle.style.left = 50 + point.x * 50 + "%";
-    draw?.((g.tick + alpha) * dt);
+    draw?.((g.tick + alpha) * dt, input.reduced, low.checked, hero.position);
     bridgeArt?.update(input.reduced ? 1 : elapsed);
     millArt?.update(elapsed);
     residentArt?.update(elapsed);
@@ -298,7 +321,7 @@ async function start() {
             : "";
     const area =
       g.bridge?.hint || g.mill?.hint || g.orchard?.hint || g.work?.hint;
-    feedback(input.reduced, placing === area ? "" : area, g.bridge?.snaps);
+    feedback(input.reduced, placing === area ? "" : area);
     input.prompt(placing || g.conversation?.prompt || g.hands.prompt);
     renderer.render(scene, camera);
     redrawPausedFrame = false;
