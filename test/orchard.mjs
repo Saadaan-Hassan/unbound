@@ -24,6 +24,10 @@ async function hear(line) {
   console.log("Ivo acknowledged", line, conversation.heard);
   if (conversation.line === line) {
     assert.equal(conversation.speaker, "Ivo");
+    const { feet, residents } = await state();
+    const ivo = residents.find((p) => p.name === "Ivo").position;
+    await look(Math.atan2(ivo.x - feet.x, feet.z - ivo.z), 0.28);
+    await wait(12);
     await shot("orchard-ivo-" + line);
   }
 }

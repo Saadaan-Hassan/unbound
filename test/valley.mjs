@@ -121,6 +121,14 @@ try {
   await shot("archive");
   await use();
   assert.ok((await state()).valley.journal);
+  assert.ok(await page.locator("#page").isVisible());
+  await shot("sketch");
+  await key.press("j");
+  await wait(6);
+  assert.ok(await page.locator("#page").isHidden());
+  await key.press("j");
+  await wait(6);
+  assert.ok((await state()).valley.reading);
   await x(22);
   await z(-38);
   await x(0);

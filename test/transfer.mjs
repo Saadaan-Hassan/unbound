@@ -19,6 +19,14 @@ async function ride(id) {
   assert.equal((await state()).mill.plate.active, true);
   await x(-26);
   await z(-13);
+  if (id === "basket") {
+    await page.waitForFunction(
+      () => window.court.conversation.heard.includes("ready"),
+      null,
+      { timeout: 30000 },
+    );
+    await shot("mara-ready");
+  }
   await x(-20);
   await z(-19.1);
   await shot(id + "-below");
