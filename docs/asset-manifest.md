@@ -40,3 +40,7 @@ Original procedural characters, tools, governor, well, orchard irrigation, works
 Original procedural travel clothing, rig, foliage movement, contact textures and lighting. Existing local maps and bucket are unchanged. Public payload totals 564,878 bytes. No new models, decoders, downloads or dependencies.
 
 All environmental, movement, handling, impact, gear, transfer and observatory music sounds are generated in src/sound.ts and src/mixer.ts from filtered noise and oscillators. This replaces the earlier weightArt.ts cues. No external samples or recordings. The original dialogue and captions in src/conversation.ts use optional, explicitly labelled on-device synthetic speech. No generated voice files are distributed.
+
+## The Impossible Street
+
+Original temporary geometry and painted signs from src/street. The street uses the existing traveller rig and original synthesized audio. It loads no new external assets. The valley's local GLB and WebP files remain available in legacy mode.

@@ -1,6 +1,6 @@
 # Production ledger · main
 
-The Silent Valley is the default level. Prompt 05 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
+The [Impossible Street reboot](impossible-street.md) is the default level. Prompts 00–05 describe the optional Silent Valley and the practice court. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
 
 | Scope | Status | Evidence |
 | --- | --- | --- |
@@ -138,3 +138,7 @@ Residents use finite work circuits with obstacle avoidance. Their hand tools are
 - The river node gain fell from 0.08933 near the crossing to 0.02030 on the orchard approach. The [wheel](evidence/afternoon/wheel.jpg) gain fell from 0.01650 to zero after closing the sluice. The route reopened it, entered the [mill](evidence/afternoon/maintenance.jpg), visited the [stone chamber](evidence/afternoon/inside.jpg) and reached the roof. The [workshop](evidence/afternoon/workshop-lamps.jpg) lights follow its switch.
 - Production initially chose a novelty voice that Chrome interrupted at caption expiry. After shortening lines and selecting ordinary system voices, the production check saw local start and end events for [Esme's matching caption](evidence/afternoon/esme-first.jpg) at volume 0.5776. The dialogue route passed again after this change. Other voices and operating systems may vary. No human listening test, mobile, cross-browser or endurance pass. The other browser routes were tested before the final speech edit. The entire eleven-route suite was not rerun.
 - The existing sluice spill and sheltered journal alcove provide the falling-water and enclosed-space cues. There is no new waterfall or cave level. Acoustic occlusion uses location, not geometry tracing. Procedural hands cannot reach every large piece and feet can intersect steep slopes. Prompt 06 remains unstarted.
+
+## The Impossible Street reboot
+
+The street is the active prototype. See the [controls, reuse audit and playtest report](impossible-street.md). The previous sequence stops at Prompt 05.

@@ -1,5 +1,7 @@
 # UNBOUND · The Silent Valley
 
+This is the legacy level contract. See [The Impossible Street](impossible-street.md) for the current default.
+
 A familiar place has unfamiliar laws. Learn by moving through space and handling objects. The valley is a continuous exploratory level. There is no required order or win condition.
 
 Launch from this directory's parent (unbound) with Node 24 and pnpm 10.33.
@@ -9,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev --host 127.0.0.1 --port 5178 --strictPort
 ```
 
-Open http://127.0.0.1:5178/ on a desktop with WebGL 2 and WebAssembly. Restart with the same command after stopping Vite. Refresh for a fresh valley. Reloading clears progress. In development, Backquote reloads, H toggles live readings and F2 switches between valley and court, starting a fresh session.
+Open http://127.0.0.1:5178/?valley on a desktop with WebGL 2 and WebAssembly. Restart with the same command after stopping Vite. Refresh for a fresh valley. Reloading clears progress. In development, Backquote reloads, H toggles live readings and F2 switches between valley and court, starting a fresh session.
 
 ## A first walk
 
