@@ -1,0 +1,59 @@
+{
+  "browser": "159.0.8154.112",
+  "viewport": {
+    "width": 1056,
+    "height": 640
+  },
+  "afternoon": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+    "fps": 60,
+    "low": false,
+    "calls": 403,
+    "triangles": 450550,
+    "geometries": 113,
+    "textures": 12,
+    "heap": 49224335
+  },
+  "performance": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+    "fps": 60,
+    "low": true,
+    "calls": 186,
+    "triangles": 266978,
+    "geometries": 113,
+    "textures": 12,
+    "heap": 46584832
+  },
+  "trail": {
+    "river": 0.014908206649124622,
+    "axle": 0,
+    "tether": 0,
+    "steps": 1,
+    "landings": 1,
+    "hits": 0,
+    "pickups": 0,
+    "drops": 0,
+    "surface": "grass",
+    "inside": false,
+    "state": "running",
+    "live": 0,
+    "master": 0.6399999856948853,
+    "rms": 0.002878226648366541
+  },
+  "court": {
+    "river": 0,
+    "axle": 0,
+    "tether": 0,
+    "steps": 0,
+    "landings": 0,
+    "hits": 1,
+    "pickups": 1,
+    "drops": 1,
+    "surface": "",
+    "inside": false,
+    "state": "running",
+    "live": 0,
+    "master": 0.6399999856948853,
+    "rms": 0
+  }
+}

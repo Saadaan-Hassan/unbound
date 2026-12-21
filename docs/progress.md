@@ -1,6 +1,6 @@
 # Production ledger · main
 
-The Silent Valley is the default level. Prompt 04 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
+The Silent Valley is the default level. Prompt 05 is playable. The Prompt 02 baseline was 36352c4. See [launch and controls](gameplay-contract.md), [engine boundaries](architecture.md) and [assets](asset-manifest.md).
 
 | Scope | Status | Evidence |
 | --- | --- | --- |
@@ -19,7 +19,10 @@ The Silent Valley is the default level. Prompt 04 is playable. The Prompt 02 bas
 | 04 · Routines, conversations and journal | verified | Walk-away and return, moving around an obstructing crate, mill readiness and collection of the sketch in Chrome. |
 | 04 · Orchard, workshop and freight | verified | Physical harvest and repeat delivery, irrigation, spindle repair, shutter recovery and loaded trolley travel. |
 | 04 · Optional spoken lines | implemented not verified | Production Chrome offered no local English voice. Subtitles and pause were verified. |
-| 05 onward | not started | Awaiting player review. |
+| 05 · Afternoon, character and graphics tiers | verified | [Normal](evidence/afternoon/afternoon.jpg), [performance](evidence/afternoon/performance.jpg) and [metrics](evidence/afternoon/presentation.json). |
+| 05 · Sound and subtitles | verified | Chrome analyser, real input, wheel stop, surface fixtures and Esme production speech events below. |
+| 05 · Subjective mix and rig fit across every prop | implemented not verified | Needs human listening and wider animation review. |
+| 06 onward | not started | Awaiting player review. |
 
 ## Valley verification
 
@@ -125,4 +128,13 @@ The integrated [ten-route run](evidence/living-valley/summary.json) passed in Ch
 - Independent review reproduced three issues. Direct face aim now wins over the sluice, the player cannot walk through a stationary speaker in the tested approach, and recovery cannot close the storeroom around the player. A further browser replay exposed a spindle respawning above the player and rolling into the shutter. Reset now asks the player to step clear.
 - Final checks at `ac19619` passed 62/62 tests and the production build. The JS chunk warning remains at 1,871.55 kB gzip. A production Chrome preview opened the valley with no development snapshot, displayed Esme’s subtitle and hid it on pause. No local English voice was available in that run. No listening, mobile, cross-browser or endurance tests were performed for this phase.
 
-Residents use finite work circuits with obstacle avoidance. Their hand tools are visual accessories, while player cargo, fitted spindles and mechanisms have physical state. Delivery credit and discoveries last until reload. Prompt 05 remains untouched.
+Residents use finite work circuits with obstacle avoidance. Their hand tools are visual accessories, while player cargo, fitted spindles and mechanisms have physical state. Delivery credit and discoveries last until reload.
+
+## Prompt 05 · Afternoon verification
+
+- Production build passed at a1fd305 with the existing large chunk warning at 1,878.15 kB gzip. All 68 tests passed. A reviewer reproduced identical impacts for the same wood parcel falling on grass and stone. The fixed test now preserves wood resonance and distinguishes the two receiving materials.
+- Chrome 159 on Apple M1 Pro Metal at 1056 × 640 gave 60 fps in both short stationary ridge samples. Normal submitted 403 calls and 450,550 triangles. Performance submitted 186 calls and 266,978 triangles. Reported JS heap was approximately 49 and 47 MB. This does not establish sustained device performance.
+- The presentation, browser, dialogue and valley routes passed with real controls. The analyser showed nonzero output after input and silence during pause and mute. The [court transfer](evidence/afternoon/carrying.jpg) recorded one pickup, one drop and one impact. After restore, the tether gain and live one-shot count reached zero.
+- The river node gain fell from 0.08933 near the crossing to 0.02030 on the orchard approach. The [wheel](evidence/afternoon/wheel.jpg) gain fell from 0.01650 to zero after closing the sluice. The route reopened it, entered the [mill](evidence/afternoon/maintenance.jpg), visited the [stone chamber](evidence/afternoon/inside.jpg) and reached the roof. The [workshop](evidence/afternoon/workshop-lamps.jpg) lights follow its switch.
+- Production initially chose a novelty voice that Chrome interrupted at caption expiry. After shortening lines and selecting ordinary system voices, the production check saw local start and end events for [Esme's matching caption](evidence/afternoon/esme-first.jpg) at volume 0.5776. The dialogue route passed again after this change. Other voices and operating systems may vary. No human listening test, mobile, cross-browser or endurance pass. The other browser routes were tested before the final speech edit. The entire eleven-route suite was not rerun.
+- The existing sluice spill and sheltered journal alcove provide the falling-water and enclosed-space cues. There is no new waterfall or cave level. Acoustic occlusion uses location, not geometry tracing. Procedural hands cannot reach every large piece and feet can intersect steep slopes. Prompt 06 remains unstarted.

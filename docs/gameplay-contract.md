@@ -52,3 +52,9 @@ Use http://127.0.0.1:5178/?court in development.
 2. Click for mouse capture or drag to turn. The first click captures the mouse where permitted. Hold right mouse to aim. WASD moves relative to view. Shift sprints. Space jumps. Approach the gold-edged brown ledge face-on with empty hands and tap Space to climb. Hold C for the low passage.
 3. Try the ramp and stairs at left. Walk onto the wooden crossing beyond the gate and stop. It should carry you sideways. The blue pool marking is dry.
 4. Esc pauses and releases capture. Adjust look sensitivity, vertical inversion, reduced motion or field of view. Resume by button or Esc.
+
+## Prompt 05 · Seeing and hearing the valley
+
+Walk down the ridge toward the water. Listen for the landing after jumping, then try the muddy bank, shallow eastern ford and plank walkway outside the mill. Open the sluice and close it again. The spill follows the water supply while the axle and gear sounds follow rotation. A completed Weight Transfer hums until the pair is restored. The observatory has a quiet chord while the stones are suspended.
+
+Open **Esc** for [controls and audio levels](evidence/afternoon/options.jpg). Performance mode trades sun shadows, distant grass and pollen for fewer draws and caps pixel ratio at one. Reduced motion and pulsing suppress decorative movement while keeping physical state changes visible. Larger subtitles are independent of sound. Master, environment, gameplay, music and speech levels apply to this session. Speech is opt-in on browsers with local English voices. You can walk away mid-line. Pause silences the game and cancels speech. Resume keeps the current subtitle until its normal expiry.

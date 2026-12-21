@@ -80,3 +80,9 @@ The final frozen install, production build and all 28 physics tests passed. The 
 ## Recommendation recorded before Prompt 03
 
 Implement one pre-step mass transaction and use the computed mass consistently in the carry gate, impulses and trigger weights. Keep the one active pair, conservation and atomic reset tests from the pack. Add a sensor-driven plate and obstruction-aware kinematic lift, then use browser routes to verify the bridge and mill solutions, failed placement and recovery. Add small depth-aware feedback driven by game events. Keep the desktop checkpoint route as a regression suite. Profile before changing solvers or rendering libraries.
+
+## Prompt 05 checks
+
+With the development server running, use `node test/presentation.mjs` for the ridge comparison, audio activation, pause, mute, jump, carry, transfer and restoration. Use `pnpm valley` for river distance, sluice start/stop and indoor filtering. Both are in `pnpm playtest`. Inspect the two ridge captures alongside presentation.json. The timing sample covers 90 animation intervals after warm-up. The low capture also has reduced motion and mute enabled. Heap values are Chrome estimates, excluding GPU allocations.
+
+Run `pnpm build && node test/local-voice.mjs` separately. This serves dist on loopback, checks Esme's subtitle and watches the real system utterance start and finish when available. With no local voice, it checks text-only fallback. For listening review use headphones, turn through 180 degrees beside the mill, alternate clutch and sluice, and compare identical drops on contrasting surfaces. Check dialogue intelligibility over water. Browser events and analyser samples cannot determine comfort or artistic quality.

@@ -34,3 +34,9 @@ UNBOUND original procedural models and material arrangements in `src/bridgeArt.t
 ## Prompt 04
 
 Original procedural characters, tools, governor, well, orchard irrigation, workshop and trolley components in `src/residentArt.ts`, `src/orchardArt.ts` and `src/workArt.ts`. The illustrated field note is an original inline SVG in `index.html`. Spoken dialogue is opt-in and uses available local system voices. No voice recordings, downloads or new dependencies.
+
+## Prompt 05
+
+Original procedural travel clothing, rig, foliage movement, contact textures and lighting. Existing local maps and bucket are unchanged. Public payload totals 564,878 bytes. No new models, decoders, downloads or dependencies.
+
+All environmental, movement, handling, impact, gear, transfer and observatory music sounds are generated in src/sound.ts and src/mixer.ts from filtered noise and oscillators. This replaces the earlier weightArt.ts cues. No external samples or recordings. The original dialogue and captions in src/conversation.ts use optional, explicitly labelled on-device synthetic speech. No generated voice files are distributed.
