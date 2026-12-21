@@ -26,6 +26,15 @@ export function voices(game: Game, volume: () => number) {
   }
   let previous = 0;
   let speaking = false;
+  const cancel = () => {
+    if (speaking) synth.cancel();
+    speaking = false;
+  };
+  window.addEventListener("blur", cancel);
+  window.addEventListener("pagehide", cancel);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancel();
+  });
   return (paused: boolean) => {
     const c = game.conversation!;
     page.hidden = !game.reading;
@@ -34,8 +43,7 @@ export function voices(game: Game, volume: () => number) {
       speaking &&
       (id !== previous || paused || !voice.checked || !volume())
     ) {
-      synth.cancel();
-      speaking = false;
+      cancel();
     }
     if (id === previous) return;
     previous = id;
@@ -46,9 +54,21 @@ export function voices(game: Game, volume: () => number) {
       return;
     const utterance = new SpeechSynthesisUtterance(c.text);
     const index = { Mara: 0, Ivo: 1, Esme: 2 }[c.speaker];
-    utterance.voice = local[index % local.length];
+    // Voice order can include novelty sound effects. Prefer ordinary
+    // system narrators and fall back to the device default for English.
+    const preferred = [
+      /^(Moira|Karen|Microsoft Zira)/i,
+      /^(Daniel|Rishi|Microsoft David)/i,
+      /^(Samantha|Tessa|Microsoft Aria)/i,
+    ];
+    utterance.voice =
+      local.find((v) => preferred[index].test(v.name)) ??
+      local.find((v) => v.default) ??
+      local[0];
     utterance.lang = utterance.voice.lang;
     utterance.pitch = [1, 0.83, 1.09][index];
+    // Keep the short lines within the simulation’s five-second caption.
+    utterance.rate = [1.16, 1.07, 1.12][index];
     utterance.volume = volume();
     synth.speak(utterance);
     speaking = true;

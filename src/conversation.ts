@@ -6,27 +6,21 @@ import { vec } from "./physics";
 type Person = Residents["people"][number];
 type Name = "Mara" | "Ivo" | "Esme";
 const lines = {
-  mill: "Forty-two kilos on the plate. Then pull the lever on the deck outside.",
-  millAgain:
-    "Two iron weights would do it. Or find a way to make the basket heavier.",
-  ready:
-    "There's the click. The lift is ready. Try the lever outside the east wall.",
+  mill: "Forty-two kilos on the plate. Then pull the deck lever.",
+  millAgain: "Two iron weights. Or make the basket heavier.",
+  ready: "Hear that click? Pull the lever outside the east wall.",
   lookout: "You made it up! Did you see where my compass points?",
-  dry: "Feel that dust? Check the grate by the shed. The beds are thirsty.",
-  garden: "Set the fruit basket on my bench, please. Bruises show by morning.",
-  water:
-    "Listen. Water under the roots again. I'll leave the soil alone today.",
-  delivery:
-    "Fruit on the bench! Thank you. I'll keep the seeds from this batch.",
+  dry: "Thirsty beds. Check the grate by the shed.",
+  garden: "Fruit basket on my bench, please. Mind the bruises.",
+  water: "Listen. Water under the roots again.",
+  delivery: "Thank you. I'll save the seeds from this batch.",
   path: "Something's in my path. I'll try the other side.",
-  sky: "At dawn I counted three shadows in the tower. Nothing touched the floor.",
-  skyAgain:
-    "There's a field book under the cliff, east of the railings. Look for the sketch.",
-  journal:
-    "You found my sketch! The dotted line is where the stones ought to fall.",
+  sky: "Three shadows in the tower. Nothing touched the floor.",
+  skyAgain: "My sketch lies under the cliff, east of the railings.",
+  journal: "Those dots mark where the stones should fall.",
   stones: "You saw them too? Three stones, hanging as still as stars.",
   MaraWeight: "The weight shifted. I saw it, and the pulley never turned.",
-  IvoWeight: "Easy there. A heavy load will press the life out of this soil.",
+  IvoWeight: "Easy. That weight will crush the roots.",
   EsmeWeight: "For a moment, those two shared a single shadow.",
 };
 type Line = keyof typeof lines;
