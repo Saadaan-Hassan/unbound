@@ -118,6 +118,16 @@ test("reset pauses at an occupied shutter and closes after the player steps clea
   run(15, "interact");
   run(120, "interact");
   assert.equal(work.cycles, 1);
+  work.prize.body.setTranslation(new V(34.8, 0.4, 20), true);
+  g.body.setTranslation(new V(33.7, 0.92, 16.1), true);
+  g.world.step();
+  run(130, "recover");
+  assert.ok(
+    work.mounted && work.stroke > 1.8 && work.prize.body.translation().z > 19,
+  );
+  run(30, "back");
+  assert.ok(g.feet.z > 17.3);
+  run(20);
   g.body.setTranslation(new V(33.7, 0.92, 17.18), true);
   g.world.step();
   run(130, "recover");

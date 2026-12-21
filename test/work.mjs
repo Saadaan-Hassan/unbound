@@ -105,6 +105,17 @@ try {
   await press("e", 45);
   assert.equal((await state()).held, "work-stores");
   await view("retrieved");
+  await z(20.4, 0.2);
+  await x(31.9, 0.2);
+  await wait(42);
+  await press("e", 45);
+  assert.equal((await state()).held, undefined);
+  await x(33.7, 0.12);
+  await z(16.3, 0.18);
+  await press("b", 115);
+  assert.ok((await work()).mounted && (await work()).stroke > 1.8);
+  await shot("work-safe-exit");
+  await z(19.7);
   await press("b", 120);
   assert.ok(!(await work()).mounted && !(await work()).stroke);
   assert.deepEqual(errors, []);

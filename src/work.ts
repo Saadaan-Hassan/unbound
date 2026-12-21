@@ -178,7 +178,28 @@ export class Work {
     body.setLinvel(new V(), true);
     hands.warn("Cart and crates returned");
   }
+  // The shutter is the only exit. Its own sweep cannot detect a player
+  // already behind the panel, where the stored crate also respawns.
+  private get insideStore() {
+    const { x, y, z } = this.g.feet;
+    return Math.abs(x - 33.7) < 0.7 && z >= 15.7 && z < 17 && y < 1.95;
+  }
   private returnParts() {
+    if (this.insideStore) {
+      this.g.hands.warn("Leave the storeroom before resetting");
+      return;
+    }
+    const feet = this.g.feet;
+    if (
+      this.spindles.some(
+        ({ home, half }) =>
+          Math.abs(feet.x - home[0]) < half![0] + 0.31 &&
+          Math.abs(feet.z - home[2]) < half![2] + 0.31,
+      )
+    ) {
+      this.g.hands.warn("Step clear of the spindle racks · B  Retry");
+      return;
+    }
     this.opening = false;
     this.blocked = false;
     this.cycles = 0;
@@ -256,6 +277,10 @@ export class Work {
   }
 
   private operate() {
+    if (this.insideStore && !this.opening) {
+      this.blocked = true;
+      return;
+    }
     const next = Math.max(
       0,
       Math.min(travel, this.stroke + (this.opening ? 1 : -1) * dt * 1.15),
