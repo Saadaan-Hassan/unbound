@@ -144,3 +144,29 @@ test("Mara stops calling a lift ready if the plate unloads", () => {
   for (let i = 0; i < 15; i++) play(game, 0, 0.1);
   assert.ok(!game.mill?.plate.active && !game.conversation?.speaker);
 });
+
+test("Esme reacts once to a visible transfer and never through a screen", () => {
+  for (const screened of [false, true]) {
+    const { game } = fixture();
+    const rock = game.props.find((p) => p.id === "mill-ridge-stone")!;
+    const box = game.props.find((p) => p.id === "mill-ridge-crate")!;
+    rock.body.setTranslation(new V(-1, 6.46, 36.8), true);
+    box.body.setTranslation(new V(0, 6.36, 36.5), true);
+    if (screened)
+      game.world.createCollider(
+        R.ColliderDesc.cuboid(0.05, 1, 0.55).setTranslation(1, 7, 36.65),
+      );
+    game.world.step();
+    for (const [prop, key] of [
+      [rock, "mark"],
+      [box, "confirm"],
+    ] as const) {
+      const d = new V().copy(prop.body.translation()).sub(game.eye);
+      play(game, Math.atan2(d.x, -d.z), -Math.asin(d.y / d.length()), key);
+    }
+    assert.equal(game.weight.receiver, box);
+    assert.equal(game.conversation?.line, screened ? undefined : "EsmeWeight");
+    for (let i = 0; i < 430; i++) play(game, 0, 0.1);
+    assert.equal(game.conversation?.speaker, undefined);
+  }
+});
